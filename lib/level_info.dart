@@ -9,6 +9,11 @@ class LevelInfoPage extends StatelessWidget {
 
   const LevelInfoPage({super.key, this.userLevel = 1, this.userName = 'Asana'});
 
+  static const String _banjirIconAsset = 'assets/icon/Banjir_New.png';
+  static const String _longsorIconAsset = 'assets/icon/Longsor_New.png';
+  static const String _kebakaranIconAsset = 'assets/icon/Kebakaran_New.png';
+  static const String _gempaIconAsset = 'assets/icon/Gempa_New.png';
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -41,12 +46,14 @@ class LevelInfoPage extends StatelessWidget {
                       children: [
                         _buildLevelCard(
                           levelNumber: 1,
-                          emoji: '🌊',
+                          iconAsset: _banjirIconAsset,
+                          fallbackEmoji: '🌊',
                           isUnlocked: userLevel >= 1,
                         ),
                         _buildLevelCard(
                           levelNumber: 2,
-                          emoji: '⛰️',
+                          iconAsset: _longsorIconAsset,
+                          fallbackEmoji: '⛰️',
                           isUnlocked: userLevel >= 2,
                         ),
                       ],
@@ -60,12 +67,14 @@ class LevelInfoPage extends StatelessWidget {
                       children: [
                         _buildLevelCard(
                           levelNumber: 3,
-                          emoji: '🔥',
+                          iconAsset: _kebakaranIconAsset,
+                          fallbackEmoji: '🔥',
                           isUnlocked: userLevel >= 3,
                         ),
                         _buildLevelCard(
                           levelNumber: 4,
-                          emoji: '🏚️',
+                          iconAsset: _gempaIconAsset,
+                          fallbackEmoji: '🏚️',
                           isUnlocked: userLevel >= 4,
                         ),
                       ],
@@ -172,7 +181,8 @@ class LevelInfoPage extends StatelessWidget {
 
   Widget _buildLevelCard({
     required int levelNumber,
-    required String emoji,
+    required String iconAsset,
+    required String fallbackEmoji,
     required bool isUnlocked,
   }) {
     return Column(
@@ -181,6 +191,7 @@ class LevelInfoPage extends StatelessWidget {
         Container(
           width: 148,
           height: 148,
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: isUnlocked
                 ? const Color(0xFFB0F9FD)
@@ -196,7 +207,13 @@ class LevelInfoPage extends StatelessWidget {
             ],
           ),
           alignment: Alignment.center,
-          child: Text(emoji, style: const TextStyle(fontSize: 66)),
+          child: Image.asset(
+            iconAsset,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
+            errorBuilder: (context, error, stackTrace) =>
+                Text(fallbackEmoji, style: const TextStyle(fontSize: 66)),
+          ),
         ),
         const SizedBox(height: 10),
         Text(

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'hadiah_page.dart';
@@ -21,6 +20,13 @@ class AboutPage extends StatefulWidget {
 }
 
 class _AboutPageState extends State<AboutPage> {
+  static const String _starIconAsset = 'assets/icon/Stars.png';
+  static const String _banjirIconAsset = 'assets/icon/Banjir_New.png';
+  static const String _longsorIconAsset = 'assets/icon/Longsor_New.png';
+  static const String _kebakaranIconAsset = 'assets/icon/Kebakaran_New.png';
+  static const String _gempaIconAsset = 'assets/icon/Gempa_New.png';
+  static const double _cardGap = 26.0;
+
   int _banjirStars = 0;
   int _longsorStars = 0;
   int _kebakaranStars = 0;
@@ -37,8 +43,15 @@ class _AboutPageState extends State<AboutPage> {
     _loadProgress();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _loadProgress();
+  }
+
   Future<void> _loadProgress() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     setState(() {
       _banjirStars = prefs.getInt('banjir_stars') ?? 0;
       _longsorStars = prefs.getInt('longsor_stars') ?? 0;
@@ -54,6 +67,7 @@ class _AboutPageState extends State<AboutPage> {
 
   Future<void> _claimLevel(int level) async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     setState(() {
       if (level == 1) {
         _banjirClaimed = true;
@@ -73,6 +87,26 @@ class _AboutPageState extends State<AboutPage> {
         widget.onLevelChanged?.call(5);
       }
     });
+  }
+
+  Widget _buildStarIcon({double size = 24}) {
+    // Renders the 4x Stars.png asset at 1x display size with crisp downscaling
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Image.asset(
+        _starIconAsset,
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (context, error, stackTrace) => Icon(
+          Icons.star_rounded,
+          size: size,
+          color: const Color(0xFFFADA32),
+        ),
+      ),
+    );
   }
 
   @override
@@ -114,20 +148,16 @@ class _AboutPageState extends State<AboutPage> {
                       ],
                     ),
                   ),
-                  SvgPicture.asset(
-                    'assets/icon/svg/Stars.svg',
-                    width: 24,
-                    height: 24,
-                  ),
+                  _buildStarIcon(size: 26),
                 ],
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
 
               // BADGE 1: BANJIR
               _buildBadgeCard(
                 levelNum: 1,
-                emoji: '🌊',
+                iconAsset: _banjirIconAsset,
                 stars: _banjirStars,
                 isUnlocked: true,
                 isClaimed: _banjirClaimed,
@@ -135,12 +165,12 @@ class _AboutPageState extends State<AboutPage> {
                 onClaim: () => _claimLevel(1),
               ),
 
-              const SizedBox(height: 18),
+              const SizedBox(height: _cardGap),
 
               // BADGE 2: LONGSOR
               _buildBadgeCard(
                 levelNum: 2,
-                emoji: '⛰️',
+                iconAsset: _longsorIconAsset,
                 stars: _longsorStars,
                 isUnlocked: _banjirClaimed,
                 isClaimed: _longsorClaimed,
@@ -149,12 +179,12 @@ class _AboutPageState extends State<AboutPage> {
                 onClaim: () => _claimLevel(2),
               ),
 
-              const SizedBox(height: 18),
+              const SizedBox(height: _cardGap),
 
               // BADGE 3: KEBAKARAN
               _buildBadgeCard(
                 levelNum: 3,
-                emoji: '🔥',
+                iconAsset: _kebakaranIconAsset,
                 stars: _kebakaranStars,
                 isUnlocked: _longsorClaimed,
                 isClaimed: _kebakaranClaimed,
@@ -165,12 +195,12 @@ class _AboutPageState extends State<AboutPage> {
                 onClaim: () => _claimLevel(3),
               ),
 
-              const SizedBox(height: 18),
+              const SizedBox(height: _cardGap),
 
               // BADGE 4: GEMPA BUMI
               _buildBadgeCard(
                 levelNum: 4,
-                emoji: '🏚️',
+                iconAsset: _gempaIconAsset,
                 stars: _gempaStars,
                 isUnlocked: _kebakaranClaimed,
                 isClaimed: _gempaClaimed,
@@ -179,7 +209,7 @@ class _AboutPageState extends State<AboutPage> {
                 onClaim: () => _claimLevel(4),
               ),
 
-              const SizedBox(height: 22),
+              const SizedBox(height: 26),
 
               // TOMBOL HADIAH (bigger centered pill with star accents)
               GestureDetector(
@@ -224,21 +254,21 @@ class _AboutPageState extends State<AboutPage> {
                         ),
                       ),
                     ),
-                    const Positioned(
-                      left: -12,
-                      top: -12,
-                      child: Text('✨', style: TextStyle(fontSize: 24)),
+                    Positioned(
+                      left: -14,
+                      top: -14,
+                      child: _buildStarIcon(size: 32),
                     ),
-                    const Positioned(
-                      right: -12,
-                      top: -12,
-                      child: Text('✨', style: TextStyle(fontSize: 24)),
+                    Positioned(
+                      right: -14,
+                      top: -14,
+                      child: _buildStarIcon(size: 32),
                     ),
                   ],
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
 
               // TOMBOL KEMBALI
               SizedBox(
@@ -278,7 +308,7 @@ class _AboutPageState extends State<AboutPage> {
 
   Widget _buildBadgeCard({
     required int levelNum,
-    required String emoji,
+    required String iconAsset,
     required int stars,
     required bool isUnlocked,
     required bool isClaimed,
@@ -339,8 +369,17 @@ class _AboutPageState extends State<AboutPage> {
                   color: Colors.white,
                   shape: BoxShape.circle,
                 ),
+                padding: const EdgeInsets.all(8),
                 alignment: Alignment.center,
-                child: Text(emoji, style: const TextStyle(fontSize: 34)),
+                child: Image.asset(
+                  iconAsset,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) => const Icon(
+                    Icons.shield_rounded,
+                    color: Color(0xFF1E88E5),
+                    size: 32,
+                  ),
+                ),
               ),
               const SizedBox(width: 14),
               // Title, Star Counter, and Description
@@ -372,11 +411,7 @@ class _AboutPageState extends State<AboutPage> {
                               ),
                             ),
                             const SizedBox(width: 6),
-                            SvgPicture.asset(
-                              'assets/icon/svg/Stars.svg',
-                              width: 24,
-                              height: 24,
-                            ),
+                            _buildStarIcon(size: 24),
                           ],
                         ),
                       ],

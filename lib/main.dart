@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 
@@ -55,7 +53,7 @@ class WelcomePage extends StatelessWidget {
             children: [
               const SizedBox(height: 40),
 
-              // Title: ASANA
+              // Title: ASANA (lighter shadow matching reference)
               const Text(
                 'ASANA',
                 style: TextStyle(
@@ -64,77 +62,47 @@ class WelcomePage extends StatelessWidget {
                   color: Color(0xFFFDD835),
                   shadows: [
                     Shadow(
-                      offset: Offset(0, 4),
-                      blurRadius: 30,
-                      color: Colors.black,
+                      offset: Offset(0, 3),
+                      blurRadius: 6,
+                      color: Colors.black38,
                     ),
                   ],
                 ),
               ),
 
-              // Subtitle
+              const SizedBox(height: 6),
+
+              // Subtitle in Mona Sans
               const Text(
                 'Mitigasi Bencana\nAnak-anak',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: 'Titan One',
+                  fontFamily: 'Mona Sans',
+                  fontWeight: FontWeight.w800,
                   fontSize: 18,
                   color: Color(0xFFFDD835),
                   height: 1.2,
                   shadows: [
                     Shadow(
                       offset: Offset(0, 2),
-                      blurRadius: 12,
-                      color: Colors.black,
+                      blurRadius: 4,
+                      color: Colors.black38,
                     ),
                   ],
                 ),
               ),
 
-              // Mascot with Ground Shadow
+              // Mascot GIF (no manual ground shadow since GIF includes built-in shadow)
               Expanded(
                 child: Center(
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // 1. SHADOW (Drawn first = Behind)
-                      Transform.translate(
-                        offset: const Offset(
-                          -10,
-                          155,
-                        ), // Align with mascot feet
-                        child: Transform.scale(
-                          scaleX: 7.0,
-                          scaleY: 0.6,
-                          child: Container(
-                            width: 60,
-                            height: 100,
-                            decoration: BoxDecoration(
-                              gradient: RadialGradient(
-                                colors: [
-                                  Colors.black.withValues(alpha: 0.45),
-                                  Colors.black.withValues(alpha: 0.0),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      // 2. MASCOT IMAGE (Drawn second = In Front)
-                      Transform.translate(
-                        offset: const Offset(-10, 35),
-                        child: Transform(
-                          alignment: Alignment.center,
-                          transform: Matrix4.rotationY(math.pi)..scale(1.1),
-                          child: Image.asset(
-                            'assets/Mascot_Pose1.png',
-                            height: 400,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ),
-                    ],
+                  child: Transform.translate(
+                    offset: const Offset(0, 24),
+                    child: Image.asset(
+                      'assets/MascotAnimIdle.gif',
+                      height: 360,
+                      fit: BoxFit.contain,
+                      gaplessPlayback: true,
+                    ),
                   ),
                 ),
               ),
@@ -177,7 +145,7 @@ class WelcomePage extends StatelessWidget {
                         style: TextStyle(
                           fontFamily: 'Titan One',
                           fontSize: 26,
-                          color: Colors.black,
+                          color: Color(0xFF146399),
                         ),
                       ),
                     ),

@@ -1,10 +1,24 @@
+import 'dart:async';
 import 'dart:ui';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'level_info.dart';
 import 'main.dart';
+
+// Shared helper so every navbar tap plays ButtonSound.mp3 cleanly
+final AudioPlayer _navButtonAudioPlayer = AudioPlayer();
+
+void _playButtonSound() {
+  unawaited(() async {
+    try {
+      await _navButtonAudioPlayer.stop();
+      await _navButtonAudioPlayer.play(AssetSource('Audio/ButtonSound.mp3'));
+    } catch (_) {}
+  }());
+}
 
 // =============================================================================
 // FIXED TOP NAVBAR
@@ -59,7 +73,9 @@ class CustomTopNavBar extends StatelessWidget {
                         ),
                         color: const Color(0xFFB0F9FD),
                         elevation: 8,
+                        onOpened: _playButtonSound,
                         onSelected: (value) {
+                          _playButtonSound();
                           if (value == 'logout') {
                             Navigator.pushAndRemoveUntil(
                               context,
@@ -125,6 +141,7 @@ class CustomTopNavBar extends StatelessWidget {
                   // --- RIGHT SIDE: Level Badge ---
                   GestureDetector(
                     onTap: () {
+                      _playButtonSound();
                       if (context
                               .findAncestorWidgetOfExactType<LevelInfoPage>() !=
                           null) {
@@ -240,6 +257,7 @@ class CustomBottomNavBar extends StatelessWidget {
 
     return GestureDetector(
       onTap: () {
+        _playButtonSound();
         if (!isActive) {
           onTabSelected(index);
         }

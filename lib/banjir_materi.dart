@@ -6,33 +6,47 @@ import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import 'banjir_game.dart';
 
-class _MateriChatTopic {
-  final String id;
-  final String question;
-  final String answer;
+enum _ChatStage { videoCheck, waitingWatched, topics }
 
-  const _MateriChatTopic({
+class _MateriChatOption {
+  final String id;
+  final String label;
+  final String? reply;
+  final _ChatStage? nextStage;
+  final bool markTopicUsed;
+
+  const _MateriChatOption({
     required this.id,
-    required this.question,
-    required this.answer,
+    required this.label,
+    this.reply,
+    this.nextStage,
+    this.markTopicUsed = false,
   });
 }
 
 class _ChatEntry {
   final bool isMascot;
-  final String text;
+  final String fullText;
+  final int visibleChars;
   final bool isSpeaking;
 
   const _ChatEntry({
     required this.isMascot,
-    required this.text,
+    required this.fullText,
+    required this.visibleChars,
     this.isSpeaking = false,
   });
 
-  _ChatEntry copyWith({bool? isSpeaking}) {
+  String get displayText =>
+      fullText.substring(0, visibleChars.clamp(0, fullText.length));
+
+  bool get isTyping => visibleChars < fullText.length;
+
+  _ChatEntry copyWith({int? visibleChars, bool? isSpeaking}) {
     return _ChatEntry(
       isMascot: isMascot,
-      text: text,
+      fullText: fullText,
+      visibleChars: visibleChars ?? this.visibleChars,
       isSpeaking: isSpeaking ?? this.isSpeaking,
     );
   }
@@ -52,51 +66,111 @@ class BanjirMateriPage extends StatefulWidget {
   State<BanjirMateriPage> createState() => _BanjirMateriPageState();
 }
 
-class _BanjirMateriPageState extends State<BanjirMateriPage> {
+class _BanjirMateriPageState extends State<BanjirMateriPage>
+    with SingleTickerProviderStateMixin {
   static const String _idleAsset = 'assets/MascotFaceAnimIdle.gif';
   static const String _speakAsset = 'assets/MascotFaceAnimSpeak.gif';
+  static const String _homeSvgAsset = 'assets/icon/svg/HomeOn.svg';
+  static const String _bottomContainerAsset =
+      'assets/ButtonContainerMateri.png';
 
   late final YoutubePlayerController _controller;
+  late final AnimationController _optionsAnimController;
+  late final Animation<Offset> _optionsSlideAnim;
+  late final Animation<double> _optionsFadeAnim;
+
   final ScrollController _chatScrollController = ScrollController();
-  Timer? _speakTimer;
+  Timer? _typingTimer;
 
-  static const List<_MateriChatTopic> _topics = [
-    _MateriChatTopic(
+  static const List<_MateriChatOption> _videoCheckOptions = [
+    _MateriChatOption(
+      id: 'video_sudah',
+      label: 'Sudah',
+      reply: 'Apa yang mau kamu tau?',
+      nextStage: _ChatStage.topics,
+    ),
+    _MateriChatOption(
+      id: 'video_belum',
+      label: 'Belum',
+      reply: 'Ayo tonton video nya dulu ya, kalau sudah, kita lanjut!',
+      nextStage: _ChatStage.waitingWatched,
+    ),
+  ];
+
+  static const List<_MateriChatOption> _waitingWatchedOptions = [
+    _MateriChatOption(
+      id: 'aku_sudah_tonton',
+      label: 'Aku sudah tonton',
+      reply: 'Apa yang mau kamu tau?',
+      nextStage: _ChatStage.topics,
+    ),
+  ];
+
+  static const List<_MateriChatOption> _topicOptions = [
+    _MateriChatOption(
       id: 'apa_itu_banjir',
-      question: 'Apa itu banjir?',
-      answer: 'Banjir adalah peristiwa saat air meluap dan menggenangi daratan yang biasanya kering. Hal ini terjadi karena sungai atau saluran air tidak sanggup lagi menampung air hujan yang turun terlalu banyak.',
+      label: 'Apa itu banjir?',
+      reply: 'Banjir adalah peristiwa saat air meluap dan menggenangi daratan yang biasanya kering. Hal ini terjadi karena sungai atau saluran air tidak sanggup lagi menampung air hujan yang turun terlalu banyak.',
+      markTopicUsed: true,
     ),
-    _MateriChatTopic(
+    _MateriChatOption(
       id: 'kenapa_banjir',
-      question: 'Kenapa banjir bisa terjadi?',
-      answer: 'Banjir sering terjadi karena hujan deras terus-menerus, membuang sampah ke sungai, dan berkurangnya pohon penyerap air. Sampah yang menumpuk bikin saluran air mampet sehingga air meluap ke jalan dan rumah.',
+      label: 'Kenapa banjir bisa terjadi?',
+      reply: 'Banjir sering terjadi karena hujan deras terus-menerus, membuang sampah ke sungai, dan berkurangnya pohon penyerap air. Sampah yang menumpuk bikin saluran air mampet sehingga air meluap ke jalan dan rumah.',
+      markTopicUsed: true,
     ),
-    _MateriChatTopic(
+    _MateriChatOption(
       id: 'bahaya_banjir',
-      question: 'Apa bahaya saat banjir?',
-      answer: 'Air banjir yang deras bisa menyeret benda berat dan membahayakan orang yang berjalan di dalamnya. Selain itu, air banjir yang kotor juga membawa kuman penyakit seperti gatal-gatal dan diare.',
+      label: 'Apa bahaya saat banjir?',
+      reply: 'Air banjir yang deras bisa menyeret benda berat dan membahayakan orang yang berjalan di dalamnya. Selain itu, air banjir yang kotor juga membawa kuman penyakit seperti gatal-gatal dan diare.',
+      markTopicUsed: true,
     ),
-    _MateriChatTopic(
+    _MateriChatOption(
       id: 'siap_siaga_banjir',
-      question: 'Cara siap siaga banjir',
-      answer: 'Jangan membuang sampah sembarangan ke selokan atau sungai, ya! Jika air mulai masuk ke rumah, segera matikan aliran listrik dan ajak keluarga mengungsi ke tempat yang lebih tinggi.',
+      label: 'Cara siap siaga banjir',
+      reply: 'Jangan membuang sampah sembarangan ke selokan atau sungai, ya! Jika air mulai masuk ke rumah, segera matikan aliran listrik dan ajak keluarga mengungsi ke tempat yang lebih tinggi.',
+      markTopicUsed: true,
     ),
   ];
 
-  final List<_ChatEntry> _chatHistory = [
-    const _ChatEntry(
-      isMascot: true,
-      text: 'Apa yang mau kamu tau?',
-      isSpeaking: true,
-    ),
-  ];
+  late final List<_ChatEntry> _chatHistory;
   final Set<String> _usedTopicIds = {};
-  String? _selectedTopicId;
+  _ChatStage _stage = _ChatStage.videoCheck;
+  String? _selectedOptionId;
+  bool _isMascotTyping = false;
 
   @override
   void initState() {
     super.initState();
-    _selectedTopicId = _topics.first.id;
+
+    const String openingPrompt = 'Apakah kamu sudah menonton video?';
+    _chatHistory = [
+      const _ChatEntry(
+        isMascot: true,
+        fullText: openingPrompt,
+        visibleChars: 0,
+        isSpeaking: true,
+      ),
+    ];
+
+    _optionsAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 340),
+    );
+    _optionsSlideAnim =
+        Tween<Offset>(begin: const Offset(0, 0.25), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _optionsAnimController,
+            curve: Curves.easeOutCubic,
+          ),
+        );
+    _optionsFadeAnim = CurvedAnimation(
+      parent: _optionsAnimController,
+      curve: Curves.easeOut,
+    );
+
+    _selectedOptionId = _videoCheckOptions.first.id;
+
     _controller = YoutubePlayerController.fromVideoId(
       videoId: 'b5wjvTA4ao4',
       autoPlay: false,
@@ -107,32 +181,104 @@ class _BanjirMateriPageState extends State<BanjirMateriPage> {
         strictRelatedVideos: true,
       ),
     );
-    _scheduleSpeakStop(const Duration(milliseconds: 1800));
+
+    _startTypingAtIndex(_chatHistory.length - 1);
   }
 
   @override
   void dispose() {
-    _speakTimer?.cancel();
+    _typingTimer?.cancel();
+    _optionsAnimController.dispose();
     _chatScrollController.dispose();
     _controller.close();
     super.dispose();
   }
 
-  void _setAllMascotSpeaking(bool speaking) {
-    for (int i = 0; i < _chatHistory.length; i++) {
-      if (_chatHistory[i].isMascot && _chatHistory[i].isSpeaking != speaking) {
-        _chatHistory[i] = _chatHistory[i].copyWith(isSpeaking: speaking);
-      }
+  List<_MateriChatOption> get _currentOptions {
+    switch (_stage) {
+      case _ChatStage.videoCheck:
+        return _videoCheckOptions;
+      case _ChatStage.waitingWatched:
+        return _waitingWatchedOptions;
+      case _ChatStage.topics:
+        return _topicOptions
+            .where((opt) => !_usedTopicIds.contains(opt.id))
+            .toList();
     }
   }
 
-  void _scheduleSpeakStop(Duration duration) {
-    _speakTimer?.cancel();
-    _speakTimer = Timer(duration, () {
-      if (!mounted) return;
+  void _syncSelectedOption() {
+    final opts = _currentOptions;
+    if (opts.isEmpty) {
+      _selectedOptionId = null;
+      return;
+    }
+    final bool stillValid = opts.any((o) => o.id == _selectedOptionId);
+    if (!stillValid) {
+      _selectedOptionId = opts.first.id;
+    }
+  }
+
+  void _startTypingAtIndex(int index) {
+    _typingTimer?.cancel();
+    _optionsAnimController.reset();
+
+    if (index < 0 || index >= _chatHistory.length) {
+      setState(() => _isMascotTyping = false);
+      _optionsAnimController.forward();
+      return;
+    }
+
+    final String fullText = _chatHistory[index].fullText;
+    if (fullText.isEmpty) {
       setState(() {
-        _setAllMascotSpeaking(false);
+        _chatHistory[index] = _chatHistory[index].copyWith(
+          visibleChars: 0,
+          isSpeaking: false,
+        );
+        _isMascotTyping = false;
       });
+      _optionsAnimController.forward();
+      return;
+    }
+
+    setState(() {
+      _isMascotTyping = true;
+      for (int i = 0; i < _chatHistory.length; i++) {
+        if (_chatHistory[i].isMascot) {
+          _chatHistory[i] = _chatHistory[i].copyWith(isSpeaking: i == index);
+        }
+      }
+    });
+
+    int currentChars = 0;
+    _typingTimer = Timer.periodic(const Duration(milliseconds: 28), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      currentChars++;
+      if (currentChars >= fullText.length) {
+        timer.cancel();
+        setState(() {
+          _chatHistory[index] = _chatHistory[index].copyWith(
+            visibleChars: fullText.length,
+            isSpeaking: false,
+          );
+          _isMascotTyping = false;
+          _syncSelectedOption();
+        });
+        _scrollToBottom();
+        _optionsAnimController.forward(from: 0.0);
+      } else {
+        setState(() {
+          _chatHistory[index] = _chatHistory[index].copyWith(
+            visibleChars: currentChars,
+            isSpeaking: true,
+          );
+        });
+      }
     });
   }
 
@@ -148,42 +294,66 @@ class _BanjirMateriPageState extends State<BanjirMateriPage> {
     });
   }
 
-  void _selectTopic(_MateriChatTopic topic) {
-    if (_usedTopicIds.contains(topic.id)) return;
+  void _selectOption(_MateriChatOption option) {
+    if (_isMascotTyping) return;
+    if (option.markTopicUsed && _usedTopicIds.contains(option.id)) return;
+
     setState(() {
-      _selectedTopicId = topic.id;
+      _selectedOptionId = option.id;
     });
   }
 
-  void _sendSelectedTopic() {
-    if (_selectedTopicId == null || _usedTopicIds.contains(_selectedTopicId)) {
-      return;
-    }
+  void _sendSelectedOption() {
+    if (_isMascotTyping || _selectedOptionId == null) return;
 
-    final _MateriChatTopic? chosen = _topics
-        .cast<_MateriChatTopic?>()
-        .firstWhere((t) => t?.id == _selectedTopicId, orElse: () => null);
+    final _MateriChatOption? chosen = _currentOptions
+        .cast<_MateriChatOption?>()
+        .firstWhere((o) => o?.id == _selectedOptionId, orElse: () => null);
     if (chosen == null) return;
+    if (chosen.markTopicUsed && _usedTopicIds.contains(chosen.id)) return;
 
-    final int speakMs = (chosen.answer.length * 32).clamp(2200, 4800);
+    int? replyIndex;
 
     setState(() {
-      _setAllMascotSpeaking(false);
-      _usedTopicIds.add(chosen.id);
-      _chatHistory.add(_ChatEntry(isMascot: false, text: chosen.question));
+      if (chosen.markTopicUsed) {
+        _usedTopicIds.add(chosen.id);
+      }
+
       _chatHistory.add(
-        _ChatEntry(isMascot: true, text: chosen.answer, isSpeaking: true),
+        _ChatEntry(
+          isMascot: false,
+          fullText: chosen.label,
+          visibleChars: chosen.label.length,
+          isSpeaking: false,
+        ),
       );
 
-      final nextAvailable = _topics.cast<_MateriChatTopic?>().firstWhere(
-        (t) => t != null && !_usedTopicIds.contains(t.id),
-        orElse: () => null,
-      );
-      _selectedTopicId = nextAvailable?.id;
+      if (chosen.reply != null) {
+        _chatHistory.add(
+          _ChatEntry(
+            isMascot: true,
+            fullText: chosen.reply!,
+            visibleChars: 0,
+            isSpeaking: true,
+          ),
+        );
+        replyIndex = _chatHistory.length - 1;
+      }
+
+      if (chosen.nextStage != null) {
+        _stage = chosen.nextStage!;
+      }
+
+      _syncSelectedOption();
     });
 
-    _scheduleSpeakStop(Duration(milliseconds: speakMs));
     _scrollToBottom();
+
+    if (replyIndex != null) {
+      _startTypingAtIndex(replyIndex!);
+    } else {
+      _optionsAnimController.forward(from: 0.0);
+    }
   }
 
   void _goBackToMain() {
@@ -215,14 +385,17 @@ class _BanjirMateriPageState extends State<BanjirMateriPage> {
     );
   }
 
-  List<_MateriChatTopic> get _availableTopics {
-    return _topics.where((t) => !_usedTopicIds.contains(t.id)).toList();
-  }
-
   @override
   Widget build(BuildContext context) {
+    final options = _currentOptions;
     final bool canSend =
-        _selectedTopicId != null && !_usedTopicIds.contains(_selectedTopicId);
+        !_isMascotTyping &&
+        _selectedOptionId != null &&
+        options.any(
+          (o) =>
+              o.id == _selectedOptionId &&
+              !(o.markTopicUsed && _usedTopicIds.contains(o.id)),
+        );
 
     return Scaffold(
       body: Container(
@@ -270,139 +443,162 @@ class _BanjirMateriPageState extends State<BanjirMateriPage> {
 
               const SizedBox(height: 8),
 
-              // MAIN CHAT CONTENT CARD
+              // FULL-HEIGHT CYAN CHAT AREA + OVERLAID BOTTOM CONTAINER PNG & BUTTONS
               Expanded(
-                child: Container(
-                  width: double.infinity,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFB0F9FD),
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(36),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black26,
-                        blurRadius: 10,
-                        offset: Offset(0, -4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(22, 18, 22, 10),
-                        child: Center(
-                          child: Text(
-                            'Banjir',
-                            style: TextStyle(
-                              fontFamily: 'Titan One',
-                              fontSize: 32,
-                              color: Color(0xFF1E88E5),
-                            ),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(
+                      child: Container(
+                        width: double.infinity,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFB0F9FD),
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(36),
                           ),
-                        ),
-                      ),
-
-                      Expanded(
-                        child: ListView(
-                          controller: _chatScrollController,
-                          physics: const BouncingScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                          children: [
-                            for (final entry in _chatHistory)
-                              entry.isMascot
-                                  ? _buildMascotBubble(
-                                      entry.text,
-                                      isSpeaking: entry.isSpeaking,
-                                    )
-                                  : _buildUserBubble(entry.text),
-                            if (_availableTopics.isNotEmpty)
-                              _buildOptionsSelector(canSend),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black26,
+                              blurRadius: 10,
+                              offset: Offset(0, -4),
+                            ),
                           ],
                         ),
-                      ),
-
-                      // BOTTOM BUTTONS
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                        child: Row(
+                        child: Column(
                           children: [
-                            Expanded(
-                              child: Container(
-                                height: 56,
-                                decoration: BoxDecoration(
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Colors.black26,
-                                      blurRadius: 6,
-                                      offset: Offset(0, 3),
-                                    ),
-                                  ],
-                                  borderRadius: BorderRadius.circular(28),
-                                ),
-                                child: ElevatedButton(
-                                  onPressed: _openAturanCountdown,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFFFADA32),
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(28),
-                                      side: const BorderSide(
-                                        color: Colors.white,
-                                        width: 3.5,
-                                      ),
-                                    ),
-                                  ),
-                                  child: const Text(
-                                    'Quiz',
-                                    style: TextStyle(
-                                      fontFamily: 'Titan One',
-                                      fontSize: 24,
-                                      color: Color.fromARGB(255, 0, 0, 0),
-                                    ),
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(22, 18, 22, 10),
+                              child: Center(
+                                child: Text(
+                                  'Banjir',
+                                  style: TextStyle(
+                                    fontFamily: 'Titan One',
+                                    fontSize: 32,
+                                    color: Color(0xFF1E88E5),
                                   ),
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            GestureDetector(
-                              onTap: _goBackToMain,
-                              child: Image.asset(
-                                'assets/icon/HomePageIconOn.png',
-                                width: 56,
-                                height: 56,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    Container(
-                                      width: 56,
-                                      height: 56,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFFADA32),
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
+
+                            Expanded(
+                              child: ListView(
+                                controller: _chatScrollController,
+                                physics: const BouncingScrollPhysics(),
+                                padding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  4,
+                                  16,
+                                  116,
+                                ),
+                                children: [
+                                  for (final entry in _chatHistory)
+                                    entry.isMascot
+                                        ? _buildMascotBubble(
+                                            entry.displayText,
+                                            isSpeaking: entry.isSpeaking,
+                                          )
+                                        : _buildUserBubble(entry.displayText),
+                                  if (!_isMascotTyping && options.isNotEmpty)
+                                    SlideTransition(
+                                      position: _optionsSlideAnim,
+                                      child: FadeTransition(
+                                        opacity: _optionsFadeAnim,
+                                        child: _buildOptionsSelector(
+                                          options,
+                                          canSend,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    // OVERLAID PNG CONTAINER SHAPE (move/resize freely without affecting layout or bg)
+                    Positioned(
+                      left: -14,
+                      right: -14,
+                      bottom: -50,
+                      height: 200,
+                      child: Transform.translate(
+                        offset: const Offset(0, 0),
+                        child: Image.asset(
+                          _bottomContainerAsset,
+                          fit: BoxFit.fill,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+
+                    // OVERLAID KUIS BUTTON & HOME SVG
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: -1,
+                      child: SafeArea(
+                        top: false,
+                        bottom: true,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(22, 18, 22, 14),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: SizedBox(
+                                  height: 56,
+                                  child: ElevatedButton(
+                                    onPressed: _openAturanCountdown,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFFFADA32),
+                                      elevation: 4,
+                                      shadowColor: Colors.black26,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(28),
+                                        side: const BorderSide(
                                           color: Colors.white,
                                           width: 3.5,
                                         ),
-                                        boxShadow: const [
-                                          BoxShadow(
-                                            color: Colors.black26,
-                                            blurRadius: 6,
-                                            offset: Offset(0, 3),
-                                          ),
-                                        ],
-                                      ),
-                                      child: const Icon(
-                                        Icons.home_rounded,
-                                        size: 28,
-                                        color: Colors.white,
                                       ),
                                     ),
+                                    child: const Text(
+                                      'Kuis',
+                                      style: TextStyle(
+                                        fontFamily: 'Titan One',
+                                        fontSize: 26,
+                                        color: Color(0xFF146399),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 12),
+                              GestureDetector(
+                                onTap: _goBackToMain,
+                                child: SizedBox(
+                                  width: 62,
+                                  height: 62,
+                                  child: SvgPicture.asset(
+                                    _homeSvgAsset,
+                                    width: 62,
+                                    height: 62,
+                                    fit: BoxFit.contain,
+                                    placeholderBuilder: (context) => const Icon(
+                                      Icons.home_rounded,
+                                      size: 32,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -415,26 +611,20 @@ class _BanjirMateriPageState extends State<BanjirMateriPage> {
   Widget _buildMascotAvatar({required bool isSpeaking}) {
     final String assetPath = isSpeaking ? _speakAsset : _idleAsset;
 
-    return Container(
-      width: 48,
-      height: 48,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white,
-        border: Border.all(color: Colors.white, width: 2),
-        boxShadow: const [
-          BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2)),
-        ],
-      ),
-      child: ClipOval(
+    return Transform.translate(
+      offset: const Offset(-20, -15),
+      child: Transform.flip(
+        flipX: true,
         child: Image.asset(
           assetPath,
           key: ValueKey(assetPath),
-          fit: BoxFit.cover,
+          width: 116,
+          height: 116,
+          fit: BoxFit.contain,
           errorBuilder: (context, error, stackTrace) => const Icon(
             Icons.public_rounded,
             color: Color(0xFF1E88E5),
-            size: 28,
+            size: 56,
           ),
         ),
       ),
@@ -448,35 +638,41 @@ class _BanjirMateriPageState extends State<BanjirMateriPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildMascotAvatar(isSpeaking: isSpeaking),
-          const SizedBox(width: 10),
+          const SizedBox(width: 2),
           Flexible(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFADA32),
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(24),
-                  topRight: Radius.circular(24),
-                  bottomRight: Radius.circular(24),
-                  bottomLeft: Radius.circular(6),
+            child: Transform.translate(
+              offset: const Offset(-40, 0),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 14,
                 ),
-                border: Border.all(color: Colors.white, width: 2.5),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 5,
-                    offset: Offset(0, 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFADA32),
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(24),
+                    topRight: Radius.circular(24),
+                    bottomRight: Radius.circular(24),
+                    bottomLeft: Radius.circular(6),
                   ),
-                ],
-              ),
-              child: Text(
-                text,
-                style: const TextStyle(
-                  fontFamily: 'OpenSans',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13.5,
-                  height: 1.42,
-                  color: Colors.black87,
+                  border: Border.all(color: Colors.white, width: 2.5),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black12,
+                      blurRadius: 5,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  text,
+                  style: const TextStyle(
+                    fontFamily: 'Mona Sans',
+                    fontWeight: FontWeight.w400,
+                    fontSize: 13.5,
+                    height: 1.42,
+                    color: Colors.black87,
+                  ),
                 ),
               ),
             ),
@@ -526,7 +722,7 @@ class _BanjirMateriPageState extends State<BanjirMateriPage> {
     );
   }
 
-  Widget _buildOptionsSelector(bool canSend) {
+  Widget _buildOptionsSelector(List<_MateriChatOption> options, bool canSend) {
     return Padding(
       padding: const EdgeInsets.only(top: 2, bottom: 14),
       child: Row(
@@ -536,14 +732,15 @@ class _BanjirMateriPageState extends State<BanjirMateriPage> {
           Flexible(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
-              children: _availableTopics.map((topic) {
-                final bool isSelected = _selectedTopicId == topic.id;
-                final bool isUsed = _usedTopicIds.contains(topic.id);
+              children: options.map((option) {
+                final bool isSelected = _selectedOptionId == option.id;
+                final bool isUsed =
+                    option.markTopicUsed && _usedTopicIds.contains(option.id);
 
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: GestureDetector(
-                    onTap: isUsed ? null : () => _selectTopic(topic),
+                    onTap: isUsed ? null : () => _selectOption(option),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 160),
                       padding: const EdgeInsets.symmetric(
@@ -579,7 +776,7 @@ class _BanjirMateriPageState extends State<BanjirMateriPage> {
                               ],
                       ),
                       child: Text(
-                        topic.question,
+                        option.label,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: 'OpenSans',
@@ -599,7 +796,7 @@ class _BanjirMateriPageState extends State<BanjirMateriPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               GestureDetector(
-                onTap: canSend ? _sendSelectedTopic : null,
+                onTap: canSend ? _sendSelectedOption : null,
                 child: AnimatedOpacity(
                   duration: const Duration(milliseconds: 150),
                   opacity: canSend ? 1.0 : 0.45,

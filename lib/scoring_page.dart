@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -28,59 +31,120 @@ class ScoringPage extends StatefulWidget {
   State<ScoringPage> createState() => _ScoringPageState();
 }
 
-class _ScoringPageState extends State<ScoringPage> {
+class _ScoringPageState extends State<ScoringPage>
+    with TickerProviderStateMixin {
   int _resolvedLevel = 1;
-  bool _isLoading = true;
+
+  // Star slot visibility & slide-up animations (Slot 1 = Left, Slot 2 = Center-Up, Slot 3 = Right)
+  late final List<AnimationController> _starControllers;
+  late final List<Animation<Offset>> _starSlideAnimations;
+  late final List<Animation<double>> _starFadeAnimations;
+
+  final AudioPlayer _starAudioPlayer = AudioPlayer();
+  final AudioPlayer _doneAudioPlayer = AudioPlayer();
+  bool _isDisposed = false;
 
   @override
   void initState() {
     super.initState();
+    _resolvedLevel = widget.currentLevel;
+
+    // Create 3 independent slide-up + fade-in animation controllers
+    _starControllers = List.generate(
+      3,
+      (_) => AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 550),
+      ),
+    );
+
+    _starSlideAnimations = _starControllers.map((controller) {
+      return Tween<Offset>(
+        begin: const Offset(0.0, 0.85), // Starts lower and slides up
+        end: Offset.zero,
+      ).animate(CurvedAnimation(parent: controller, curve: Curves.easeOutBack));
+    }).toList();
+
+    _starFadeAnimations = _starControllers.map((controller) {
+      return Tween<double>(begin: 0.0, end: 1.0).animate(
+        CurvedAnimation(
+          parent: controller,
+          curve: const Interval(0.0, 0.6, curve: Curves.easeOut),
+        ),
+      );
+    }).toList();
+
+    // Render UI immediately while saving progress and syncing in the background
     _initializeAndSaveProgress();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_isDisposed) {
+        _playStarsSequence();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    for (final controller in _starControllers) {
+      controller.dispose();
+    }
+    _starAudioPlayer.dispose();
+    _doneAudioPlayer.dispose();
+    super.dispose();
   }
 
   Future<void> _initializeAndSaveProgress() async {
     final prefs = await SharedPreferences.getInstance();
 
-    // 1. Pull the absolute latest level and name from local storage to prevent defaults
-    int savedLevel = prefs.getInt('logged_user_level') ?? widget.currentLevel;
-    String savedName = prefs.getString('logged_user_name') ?? widget.userName;
+    // 1. Pull the latest level and name from local storage to prevent defaults
+    final int savedLevel =
+        prefs.getInt('logged_user_level') ?? widget.currentLevel;
+    final String savedName =
+        prefs.getString('logged_user_name') ?? widget.userName;
 
-    _resolvedLevel = savedLevel;
+    int nextLevel = savedLevel;
 
     // 2. Calculate level progression if the user passed the game (health > 0)
     if (widget.health > 0) {
-      if (widget.isBanjirGame && _resolvedLevel < 2) {
-        _resolvedLevel = 2;
-      } else if (widget.isLongsorGame && _resolvedLevel < 3) {
-        _resolvedLevel = 3;
-      } else if (widget.isKebakaranGame && _resolvedLevel < 4) {
-        _resolvedLevel = 4;
-      } else if (widget.isGempaGame && _resolvedLevel < 4) {
-        _resolvedLevel = 4;
+      if (widget.isBanjirGame && nextLevel < 2) {
+        nextLevel = 2;
+      } else if (widget.isLongsorGame && nextLevel < 3) {
+        nextLevel = 3;
+      } else if (widget.isKebakaranGame && nextLevel < 4) {
+        nextLevel = 4;
+      } else if (widget.isGempaGame && nextLevel < 4) {
+        nextLevel = 4;
       }
     }
 
     // 3. Calculate earned stars and update game-specific records
-    int earnedStars = widget.health > 0 ? widget.health : 0;
+    final int earnedStars = widget.health > 0 ? widget.health : 0;
 
     if (widget.isBanjirGame) {
-      int current = prefs.getInt('banjir_stars') ?? 0;
-      if (earnedStars > current)
+      final int current = prefs.getInt('banjir_stars') ?? 0;
+      if (earnedStars > current) {
         await prefs.setInt('banjir_stars', earnedStars);
+      }
     } else if (widget.isLongsorGame) {
-      int current = prefs.getInt('longsor_stars') ?? 0;
-      if (earnedStars > current)
+      final int current = prefs.getInt('longsor_stars') ?? 0;
+      if (earnedStars > current) {
         await prefs.setInt('longsor_stars', earnedStars);
+      }
     } else if (widget.isKebakaranGame) {
-      int current = prefs.getInt('kebakaran_stars') ?? 0;
-      if (earnedStars > current)
+      final int current = prefs.getInt('kebakaran_stars') ?? 0;
+      if (earnedStars > current) {
         await prefs.setInt('kebakaran_stars', earnedStars);
+      }
     } else if (widget.isGempaGame) {
-      int current = prefs.getInt('gempa_stars') ?? 0;
-      if (earnedStars > current) await prefs.setInt('gempa_stars', earnedStars);
+      final int current = prefs.getInt('gempa_stars') ?? 0;
+      if (earnedStars > current) {
+        await prefs.setInt('gempa_stars', earnedStars);
+      }
     }
 
-    int totalStars =
+    final int totalStars =
         (prefs.getInt('banjir_stars') ?? 0) +
         (prefs.getInt('longsor_stars') ?? 0) +
         (prefs.getInt('kebakaran_stars') ?? 0) +
@@ -88,27 +152,103 @@ class _ScoringPageState extends State<ScoringPage> {
 
     // 4. Save updated session back into SharedPreferences permanently
     await prefs.setString('logged_user_name', savedName);
-    await prefs.setInt('logged_user_level', _resolvedLevel);
+    await prefs.setInt('logged_user_level', nextLevel);
     await prefs.setInt('total_stars', totalStars);
 
-    // 5. Sync progress to MySQL backend database via ApiService
-    await ApiService.updateProgress(
-      nama: savedName,
-      userLevel: _resolvedLevel,
-      totalStars: totalStars,
-    );
+    if (mounted && !_isDisposed && _resolvedLevel != nextLevel) {
+      setState(() {
+        _resolvedLevel = nextLevel;
+      });
+    }
 
-    setState(() {
-      _isLoading = false;
-    });
+    // 5. Sync progress to MySQL backend database in the background
+    unawaited(
+      ApiService.updateProgress(
+        nama: savedName,
+        userLevel: nextLevel,
+        totalStars: totalStars,
+      ).catchError((_) {}),
+    );
+  }
+
+  Future<void> _playStarsSequence() async {
+    final int earnedStars = widget.health.clamp(0, 3);
+    // Ascending pitch steps for Star 1, Star 2, Star 3
+    const List<double> pitchRates = [1.0, 1.18, 1.38];
+
+    // Small initial pause so the screen settles before Star 1 slides up
+    await Future.delayed(const Duration(milliseconds: 350));
+    if (_isDisposed) return;
+
+    for (int i = 0; i < earnedStars; i++) {
+      if (_isDisposed) return;
+
+      // Play pitched star sound
+      try {
+        await _starAudioPlayer.stop();
+        await _starAudioPlayer.setPlaybackRate(pitchRates[i]);
+        await _starAudioPlayer.play(AssetSource('Audio/StarsGot.mp3'));
+      } catch (_) {}
+
+      // Slide star i into its slot
+      _starControllers[i].forward();
+
+      // Wait ~1.1 seconds between stars (except after the last earned star)
+      if (i < earnedStars - 1) {
+        await Future.delayed(const Duration(milliseconds: 1100));
+      } else {
+        // Wait for the final star slide animation to finish before playing ScoringDone
+        await Future.delayed(const Duration(milliseconds: 650));
+      }
+    }
+
+    if (_isDisposed) return;
+
+    // Play ScoringDone.mp3 once all stars have finished calculating/animating (or immediately if 0 stars)
+    try {
+      await _doneAudioPlayer.stop();
+      await _doneAudioPlayer.play(AssetSource('Audio/ScoringDone.mp3'));
+    } catch (_) {}
+  }
+
+  Widget _buildStarSlot({
+    required int index,
+    required double size,
+    required double verticalOffset,
+  }) {
+    // Fixed slot width keeps positions 1/3, 2/3, 3/3 identical to the reference layout
+    // even when stars 2 or 3 are not earned yet.
+    return SizedBox(
+      width: 78,
+      height: 104,
+      child: Transform.translate(
+        offset: Offset(0, verticalOffset),
+        child: FadeTransition(
+          opacity: _starFadeAnimations[index],
+          child: SlideTransition(
+            position: _starSlideAnimations[index],
+            child: Center(
+              child: Image.asset(
+                'assets/icon/Stars.png',
+                width: size,
+                height: size,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.medium,
+                errorBuilder: (context, error, stackTrace) => Icon(
+                  Icons.star_rounded,
+                  size: size,
+                  color: const Color(0xFFFADA32),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-
     final bool isFailed = widget.health <= 0;
 
     String bannerText;
@@ -182,45 +322,18 @@ class _ScoringPageState extends State<ScoringPage> {
                           const Text('🌍', style: TextStyle(fontSize: 100)),
                     )
                   else
+                    // Fixed 3-slot arch layout matching the 3/3, 2/3, 1/3 reference image
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        if (widget.health >= 1) ...[
-                          if (widget.health == 1)
-                            const Icon(
-                              Icons.star_rounded,
-                              size: 76,
-                              color: Color(0xFFFADA32),
-                            )
-                          else ...[
-                            Transform.rotate(
-                              angle: -0.15,
-                              child: const Icon(
-                                Icons.star_rounded,
-                                size: 52,
-                                color: Color(0xFFFADA32),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                          ],
-                        ],
-                        if (widget.health >= 2) ...[
-                          const Icon(
-                            Icons.star_rounded,
-                            size: 76,
-                            color: Color(0xFFFADA32),
-                          ),
-                          const SizedBox(width: 4),
-                        ],
-                        if (widget.health >= 3)
-                          Transform.rotate(
-                            angle: 0.15,
-                            child: const Icon(
-                              Icons.star_rounded,
-                              size: 52,
-                              color: Color(0xFFFADA32),
-                            ),
-                          ),
+                        // 1/3 position (Left, slightly lower)
+                        _buildStarSlot(index: 0, size: 70, verticalOffset: 10),
+                        const SizedBox(width: 6),
+                        // 2/3 position (Center, elevated slightly higher)
+                        _buildStarSlot(index: 1, size: 74, verticalOffset: -12),
+                        const SizedBox(width: 6),
+                        // 3/3 position (Right, matching left level)
+                        _buildStarSlot(index: 2, size: 70, verticalOffset: 10),
                       ],
                     ),
                   const SizedBox(height: 36),
@@ -296,7 +409,7 @@ class _ScoringPageState extends State<ScoringPage> {
                           style: TextStyle(
                             fontFamily: 'Titan One',
                             fontSize: 26,
-                            color: Colors.black,
+                            color: Color(0xFF146399),
                           ),
                         ),
                       ),
