@@ -1,4 +1,7 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'level_info.dart';
 import 'main.dart';
@@ -122,7 +125,6 @@ class CustomTopNavBar extends StatelessWidget {
                   // --- RIGHT SIDE: Level Badge ---
                   GestureDetector(
                     onTap: () {
-                      // Prevent route stacking if already inside LevelInfoPage
                       if (context
                               .findAncestorWidgetOfExactType<LevelInfoPage>() !=
                           null) {
@@ -184,27 +186,42 @@ class CustomBottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color(0xFFB0F9FD),
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: Color(0xFFB0F9FD),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border(top: BorderSide(color: Color(0xFF1988D9), width: 3.5)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black12,
+            blurRadius: 6,
+            offset: Offset(0, -3),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: SafeArea(
         top: false,
+        bottom: true,
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             _buildNavItem(
               index: 0,
-              activeIcon: 'assets/icon/HomePageIconOn.png',
-              inactiveIcon: 'assets/icon/HomePageIconOff.png',
+              activeSvg: 'assets/icon/svg/HomeOn.svg',
+              inactiveSvg: 'assets/icon/svg/HomeOff.svg',
             ),
+            const SizedBox(width: 54),
             _buildNavItem(
               index: 1,
-              activeIcon: 'assets/icon/MateriIconOn.png',
-              inactiveIcon: 'assets/icon/MateriIconOff.png',
+              activeSvg: 'assets/icon/svg/MateriOn.svg',
+              inactiveSvg: 'assets/icon/svg/MateriOff.svg',
             ),
+            const SizedBox(width: 54),
             _buildNavItem(
               index: 2,
-              activeIcon: 'assets/icon/AboutIconOn.png',
-              inactiveIcon: 'assets/icon/AboutIconOff.png',
+              activeSvg: 'assets/icon/svg/StarOn.svg',
+              inactiveSvg: 'assets/icon/svg/StarOff.svg',
             ),
           ],
         ),
@@ -214,27 +231,55 @@ class CustomBottomNavBar extends StatelessWidget {
 
   Widget _buildNavItem({
     required int index,
-    required String activeIcon,
-    required String inactiveIcon,
+    required String activeSvg,
+    required String inactiveSvg,
   }) {
     final bool isActive = activeIndex == index;
+    final String svgAsset = isActive ? activeSvg : inactiveSvg;
+    const double iconSize = 60;
 
     return GestureDetector(
       onTap: () {
-        // Only trigger tab selection if not already on the selected tab
         if (!isActive) {
           onTabSelected(index);
         }
       },
       behavior: HitTestBehavior.opaque,
-      child: Image.asset(
-        isActive ? activeIcon : inactiveIcon,
-        width: 56,
-        height: 56,
-        errorBuilder: (context, error, stackTrace) => Icon(
-          isActive ? Icons.stars : Icons.stars_outlined,
-          size: 40,
-          color: Colors.black54,
+      child: AnimatedScale(
+        scale: isActive ? 1.12 : 1.0,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Transform.translate(
+              offset: const Offset(0, 3.5),
+              child: ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 2.2, sigmaY: 2.2),
+                child: ColorFiltered(
+                  colorFilter: ColorFilter.mode(
+                    Colors.black.withValues(alpha: isActive ? 0.34 : 0.24),
+                    BlendMode.srcIn,
+                  ),
+                  child: SvgPicture.asset(
+                    svgAsset,
+                    width: iconSize,
+                    height: iconSize,
+                  ),
+                ),
+              ),
+            ),
+            SvgPicture.asset(
+              svgAsset,
+              width: iconSize,
+              height: iconSize,
+              placeholderBuilder: (context) => Icon(
+                isActive ? Icons.stars : Icons.stars_outlined,
+                size: isActive ? 44 : 38,
+                color: Colors.black54,
+              ),
+            ),
+          ],
         ),
       ),
     );

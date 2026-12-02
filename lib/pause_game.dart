@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'main_wrapper.dart';
 
-class PauseGamePage extends StatelessWidget {
-  final int userLevel; // 1. Add userLevel parameter
+class PauseGamePage extends StatefulWidget {
+  final int userLevel;
+  final String userName;
 
-  const PauseGamePage({
-    super.key,
-    this.userLevel = 1, // Default fallback
-  });
+  const PauseGamePage({super.key, this.userLevel = 1, this.userName = 'Asana'});
 
+  @override
+  State<PauseGamePage> createState() => _PauseGamePageState();
+}
+
+class _PauseGamePageState extends State<PauseGamePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -51,8 +55,6 @@ class PauseGamePage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 36),
-
-                  // Lanjutkan Button (Resumes current game session)
                   SizedBox(
                     width: double.infinity,
                     height: 52,
@@ -76,18 +78,28 @@ class PauseGamePage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-
-                  // Keluar Button (Goes back to MateriOptionPage while preserving userLevel)
                   SizedBox(
                     width: double.infinity,
                     height: 52,
                     child: ElevatedButton(
-                      onPressed: () {
+                      onPressed: () async {
+                        // Read live from SharedPreferences as an absolute guarantee before leaving
+                        final prefs = await SharedPreferences.getInstance();
+                        final activeName =
+                            prefs.getString('logged_user_name') ??
+                            widget.userName;
+                        final activeLevel =
+                            prefs.getInt('logged_user_level') ??
+                            widget.userLevel;
+
+                        if (!context.mounted) return;
+
                         Navigator.of(context).pushAndRemoveUntil(
                           MaterialPageRoute(
                             builder: (context) => MainWrapper(
-                              initialIndex: 1,
-                              userLevel: userLevel, // 2. Pass userLevel here!
+                              userName: activeName,
+                              userLevel: activeLevel,
+                              initialIndex: 0,
                             ),
                           ),
                           (route) => false,

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'banjir_game4.dart';
 import 'pause_game.dart';
@@ -21,6 +22,10 @@ class _BanjirGame3PageState extends State<BanjirGame3Page> {
   int _correctItemsInBag = 0;
   bool _isFinished = false;
 
+  bool _showWrongIndicator = false;
+  int _wrongAttemptToken = 0;
+  Timer? _wrongIndicatorTimer;
+
   final Map<String, bool> _itemState = {
     'Peluit': true,
     'Eskrim': true,
@@ -34,6 +39,29 @@ class _BanjirGame3PageState extends State<BanjirGame3Page> {
     _currentHealth = widget.health;
   }
 
+  @override
+  void dispose() {
+    _wrongIndicatorTimer?.cancel();
+    super.dispose();
+  }
+
+  void _triggerWrongIndicator() {
+    _wrongIndicatorTimer?.cancel();
+    final currentToken = ++_wrongAttemptToken;
+
+    setState(() {
+      _showWrongIndicator = true;
+    });
+
+    _wrongIndicatorTimer = Timer(const Duration(milliseconds: 1100), () {
+      if (mounted && _wrongAttemptToken == currentToken) {
+        setState(() {
+          _showWrongIndicator = false;
+        });
+      }
+    });
+  }
+
   void _handleItemSelect(String itemName, bool isCorrect) {
     if (!_itemState[itemName]!) return;
 
@@ -44,7 +72,9 @@ class _BanjirGame3PageState extends State<BanjirGame3Page> {
       });
 
       if (_correctItemsInBag >= 2) {
+        _wrongIndicatorTimer?.cancel();
         setState(() {
+          _showWrongIndicator = false;
           _isFinished = true;
         });
 
@@ -79,16 +109,7 @@ class _BanjirGame3PageState extends State<BanjirGame3Page> {
           ),
         );
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Barang ini tidak wajib di Tas Siaga Bencana!',
-              style: TextStyle(fontFamily: 'Titan One'),
-            ),
-            duration: Duration(milliseconds: 1000),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
+        _triggerWrongIndicator();
       }
     }
   }
@@ -103,25 +124,19 @@ class _BanjirGame3PageState extends State<BanjirGame3Page> {
           decoration: const BoxDecoration(
             image: DecorationImage(
               image: AssetImage('assets/Background_Sub.png'),
-              fit: BoxFit.cover,
+              fit: BoxFit.fill,
             ),
           ),
-          child: const Center(
+          child: const Align(
+            alignment: Alignment(0.0, -0.14),
             child: Text(
               'GOOD\nJOB!',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Titan One',
                 fontSize: 52,
-                height: 1.1,
+                height: 1.15,
                 color: Colors.white,
-                shadows: [
-                  Shadow(
-                    color: Colors.black26,
-                    offset: Offset(0, 4),
-                    blurRadius: 6,
-                  ),
-                ],
               ),
             ),
           ),
@@ -131,138 +146,186 @@ class _BanjirGame3PageState extends State<BanjirGame3Page> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF1E88E5),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-              decoration: const BoxDecoration(
-                color: Color(0xFFB0F9FD),
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(28),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black26,
-                    blurRadius: 8,
-                    offset: Offset(0, 4),
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Column(
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 14,
                   ),
-                ],
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Soal – 3',
-                    style: TextStyle(
-                      fontFamily: 'Titan One',
-                      fontSize: 28,
-                      color: Color(0xFF1E88E5),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFB0F9FD),
+                    borderRadius: BorderRadius.vertical(
+                      bottom: Radius.circular(28),
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black26,
+                        blurRadius: 8,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
                   ),
-                  Row(
-                    children: List.generate(
-                      _currentHealth,
-                      (index) => Padding(
-                        padding: const EdgeInsets.only(left: 6),
-                        child: Image.asset(
-                          'assets/Health.png',
-                          width: 32,
-                          height: 32,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Soal – 3',
+                        style: TextStyle(
+                          fontFamily: 'Titan One',
+                          fontSize: 28,
+                          color: Color(0xFF1E88E5),
                         ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    const Text(
-                      'Pilih 2 barang wajib dimasukkan ke dalam Tas Siaga Bencana!',
-                      style: TextStyle(
-                        fontFamily: 'Titan One',
-                        fontSize: 20,
-                        color: Colors.white,
-                        height: 1.3,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Expanded(
-                      child: GridView.count(
-                        crossAxisCount: 2,
-                        childAspectRatio: 1.3,
-                        mainAxisSpacing: 16,
-                        crossAxisSpacing: 16,
-                        children: [
-                          _buildItemTile('Peluit', 'assets/Peluit.png', true),
-                          _buildItemTile('Eskrim', 'assets/Eskrim.png', false),
-                          _buildItemTile('Robot', 'assets/Robot.png', false),
-                          _buildItemTile('Senter', 'assets/Senter.png', true),
-                        ],
-                      ),
-                    ),
-                    DragTarget<String>(
-                      onAcceptWithDetails: (details) {
-                        final bool isCorrect =
-                            details.data == 'Peluit' ||
-                            details.data == 'Senter';
-                        _handleItemSelect(details.data, isCorrect);
-                      },
-                      builder: (context, candidateData, rejectedData) {
-                        return Image.asset(
-                          'assets/Tas.png',
-                          width: 130,
-                          height: 130,
-                          fit: BoxFit.contain,
-                        );
-                      },
-                    ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: GestureDetector(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  PauseGamePage(userLevel: widget.userLevel),
+                      Row(
+                        children: List.generate(
+                          _currentHealth,
+                          (index) => Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: Image.asset(
+                              'assets/Health.png',
+                              width: 32,
+                              height: 32,
                             ),
-                          );
-                        },
-                        child: Container(
-                          width: 54,
-                          height: 60,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFADA32),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.white, width: 3),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Colors.black26,
-                                blurRadius: 6,
-                                offset: Offset(0, 3),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        const Text(
+                          'Pilih 2 barang wajib dimasukkan ke dalam Tas Siaga Bencana!',
+                          style: TextStyle(
+                            fontFamily: 'Titan One',
+                            fontSize: 20,
+                            color: Colors.white,
+                            height: 1.3,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Expanded(
+                          child: GridView.count(
+                            crossAxisCount: 2,
+                            childAspectRatio: 1.3,
+                            mainAxisSpacing: 16,
+                            crossAxisSpacing: 16,
+                            children: [
+                              _buildItemTile(
+                                'Peluit',
+                                'assets/Peluit.png',
+                                true,
+                              ),
+                              _buildItemTile(
+                                'Eskrim',
+                                'assets/Eskrim.png',
+                                false,
+                              ),
+                              _buildItemTile(
+                                'Robot',
+                                'assets/Robot.png',
+                                false,
+                              ),
+                              _buildItemTile(
+                                'Senter',
+                                'assets/Senter.png',
+                                true,
                               ),
                             ],
                           ),
-                          child: const Icon(
-                            Icons.format_list_bulleted_rounded,
-                            color: Colors.white,
-                            size: 32,
+                        ),
+                        DragTarget<String>(
+                          onAcceptWithDetails: (details) {
+                            final bool isCorrect =
+                                details.data == 'Peluit' ||
+                                details.data == 'Senter';
+                            _handleItemSelect(details.data, isCorrect);
+                          },
+                          builder: (context, candidateData, rejectedData) {
+                            return Image.asset(
+                              'assets/Tas.png',
+                              width: 130,
+                              height: 130,
+                              fit: BoxFit.contain,
+                            );
+                          },
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => PauseGamePage(
+                                    userLevel: widget.userLevel,
+                                  ),
+                                ),
+                              );
+                            },
+                            child: SvgPicture.asset(
+                              'assets/icon/svg/HomeOn.svg',
+                              width: 56,
+                              height: 56,
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Centered "Kurang Tepat" badge with opacity fade transition
+          Center(
+            child: IgnorePointer(
+              ignoring: !_showWrongIndicator,
+              child: AnimatedOpacity(
+                opacity: _showWrongIndicator ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeInOut,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 36,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF43B57),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: Colors.white, width: 4),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Colors.black38,
+                        blurRadius: 10,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Text(
+                    'Kurang Tepat',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Titan One',
+                      fontSize: 26,
+                      color: Colors.black,
+                      height: 1.1,
+                    ),
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

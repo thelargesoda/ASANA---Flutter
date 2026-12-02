@@ -1,169 +1,203 @@
 import 'package:flutter/material.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   final VoidCallback? onMateriPressed;
   final int userLevel;
+  final String userName;
 
-  const HomePage({super.key, this.onMateriPressed, this.userLevel = 1});
+  const HomePage({
+    super.key,
+    this.onMateriPressed,
+    this.userLevel = 1,
+    this.userName = 'Asana',
+  });
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _slideController;
+  late final Animation<Offset> _slideAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _slideController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero).animate(
+          CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic),
+        );
+    _slideController.forward();
+  }
+
+  @override
+  void dispose() {
+    _slideController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Stack(
         children: [
-          // 1. SCROLLABLE BACKGROUND & CONTENT (Total Height: 1172px)
-          SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
+          // 1. FIXED BACKGROUND (Does not move or scroll)
+          Positioned.fill(
             child: Container(
-              width: double.infinity,
-              height: 1172,
               decoration: const BoxDecoration(
                 image: DecorationImage(
                   image: AssetImage('assets/Main_Background2Long.png'),
                   fit: BoxFit.fill,
                 ),
               ),
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 70), // Spacing for Fixed Top Bar
-                      // Title Text
-                      const Text(
-                        "Lets' Play\nwith BUMA",
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: 'Titan One',
-                          fontSize: 42,
-                          height: 1.1,
-                          color: Color(0xFFC5F8FF),
-                          shadows: [
-                            Shadow(
-                              color: Color(0xFF1E88E5),
-                              offset: Offset(2, 2),
-                              blurRadius: 4,
-                            ),
-                          ],
+            ),
+          ),
+
+          // 2. SCROLLABLE CONTENT WITH FIXED 1172px HEIGHT + SLIDE-UP ENTRY
+          SlideTransition(
+            position: _slideAnimation,
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: SizedBox(
+                width: double.infinity,
+                height: 1172,
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 85), // Spacing for Fixed Top Bar
+                        // Title Text (placement kept as you like)
+                        const Text(
+                          "Ayo Bermain \nBersama BUMA",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Titan One',
+                            fontSize: 35,
+                            height: 1.1,
+                            color: Color(0xFFFADA32),
+                            shadows: [
+                              Shadow(
+                                color: Color(0xFF1E88E5),
+                                offset: Offset(2, 2),
+                                blurRadius: 4,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
 
-                      const SizedBox(height: 10),
-
-                      // Mascot Image & Ground Shadow Stack
-                      SizedBox(
-                        height: 270,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            // Ground Shadow
-                            Positioned(
-                              bottom: 15,
-                              child: Transform.scale(
-                                scaleX: 9.0,
-                                scaleY: 0.5,
-                                child: Container(
-                                  width: 50,
-                                  height: 25,
-                                  decoration: BoxDecoration(
-                                    gradient: RadialGradient(
-                                      colors: [
-                                        Colors.black.withValues(alpha: 0.5),
-                                        Colors.black.withValues(alpha: 0.0),
-                                      ],
-                                    ),
-                                  ),
+                        // Mascot Animation closer to "Lets' Play with BUMA"
+                        Transform.translate(
+                          offset: const Offset(0, -100),
+                          child: SizedBox(
+                            height: 500,
+                            child: Center(
+                              child: Transform.flip(
+                                flipX: true,
+                                child: Image.asset(
+                                  'assets/MascotAnimIdle.gif',
+                                  height: 500,
+                                  width: 500,
+                                  fit: BoxFit.contain,
                                 ),
                               ),
                             ),
-
-                            // Mascot
-                            Image.asset(
-                              'assets/Mascot_Pose1.png',
-                              height: 400,
-                              fit: BoxFit.contain,
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
 
-                      const SizedBox(height: 10),
-
-                      // Info Text Box Container
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFB0F9FD),
-                          borderRadius: BorderRadius.circular(28),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.3),
-                              blurRadius: 12,
-                              offset: const Offset(0, 8),
+                        // Introduction container
+                        Transform.translate(
+                          offset: const Offset(0, -200),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 22,
+                              vertical: 20,
                             ),
-                          ],
-                        ),
-                        child: const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Halo teman-teman jagoan!\nPerkenalkan, aku BUMA!',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black87,
-                                height: 1.3,
-                              ),
-                            ),
-                            SizedBox(height: 12),
-                            Text(
-                              'Siapa itu BUMA? Aku adalah Sahabat Siaga Bencana kalian! Tugas utamaku adalah menemani dan melatih anak-anak hebat seperti kalian supaya bisa jadi pahlawan keselamatan untuk diri sendiri dan orang-orang tersayang.',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.black87,
-                                height: 1.35,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // "Materi" Button
-                      SizedBox(
-                        width: double.infinity,
-                        height: 58,
-                        child: ElevatedButton(
-                          onPressed: () {
-                            // Switches tab inside MainWrapper without unmounting the navbars
-                            onMateriPressed?.call();
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFFADA32),
-                            elevation: 6,
-                            shadowColor: Colors.black45,
-                            shape: RoundedRectangleBorder(
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFB4F9FC),
                               borderRadius: BorderRadius.circular(30),
-                              side: const BorderSide(
-                                color: Colors.white,
-                                width: 4,
+                              border: Border.all(
+                                color: const Color(0xFF1988D9),
+                                width: 3.5,
                               ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.35),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 7),
+                                ),
+                              ],
                             ),
-                          ),
-                          child: const Text(
-                            'Materi',
-                            style: TextStyle(
-                              fontFamily: 'Titan One',
-                              fontSize: 28,
-                              color: Colors.black,
+                            child: const Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Halo teman-teman jagoan!\nPerkenalkan, aku BUMA!',
+                                  style: TextStyle(
+                                    fontFamily: 'Mona Sans',
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 16,
+                                    color: Color(0xFF146399),
+                                    height: 1.25,
+                                  ),
+                                ),
+                                SizedBox(height: 12),
+                                Text(
+                                  'Aku adalah Sahabat Siaga Bencana kalian! Tugas utamaku adalah menemani dan melatih anak-anak hebat seperti kalian supaya bisa jadi pahlawan keselamatan untuk diri sendiri dan orang-orang tersayang.',
+                                  style: TextStyle(
+                                    fontFamily: 'Mona Sans',
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14.5,
+                                    color: Color(0xFF146399),
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                      ),
-                    ],
+
+                        // "Materi" Button pulled up to sit right below the introduction box
+                        Transform.translate(
+                          offset: const Offset(0, -180),
+                          child: SizedBox(
+                            width: double.infinity,
+                            height: 58,
+                            child: ElevatedButton(
+                              onPressed: () {
+                                widget.onMateriPressed?.call();
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFFADA32),
+                                elevation: 6,
+                                shadowColor: Colors.black45,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(30),
+                                  side: const BorderSide(
+                                    color: Colors.white,
+                                    width: 4,
+                                  ),
+                                ),
+                              ),
+                              child: const Text(
+                                'Materi',
+                                style: TextStyle(
+                                  fontFamily: 'Titan One',
+                                  fontSize: 28,
+                                  color: Color(0xFF146399),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

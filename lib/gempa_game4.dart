@@ -27,6 +27,10 @@ class _GempaGame4PageState extends State<GempaGame4Page> {
   bool _isFinished = false;
   Timer? _tvTimer;
 
+  bool _showWrongIndicator = false;
+  int _wrongAttemptToken = 0;
+  Timer? _wrongIndicatorTimer;
+
   @override
   void initState() {
     super.initState();
@@ -36,13 +40,33 @@ class _GempaGame4PageState extends State<GempaGame4Page> {
   @override
   void dispose() {
     _tvTimer?.cancel();
+    _wrongIndicatorTimer?.cancel();
     super.dispose();
+  }
+
+  void _triggerWrongIndicator() {
+    _wrongIndicatorTimer?.cancel();
+    final currentToken = ++_wrongAttemptToken;
+
+    setState(() {
+      _showWrongIndicator = true;
+    });
+
+    _wrongIndicatorTimer = Timer(const Duration(milliseconds: 1100), () {
+      if (mounted && _wrongAttemptToken == currentToken) {
+        setState(() {
+          _showWrongIndicator = false;
+        });
+      }
+    });
   }
 
   void _onSaklarPressed() {
     if (_isSwitchOff || _isFinished) return;
 
+    _wrongIndicatorTimer?.cancel();
     setState(() {
+      _showWrongIndicator = false;
       _isSwitchOff = true;
       _isTvOn = false;
     });
@@ -98,16 +122,7 @@ class _GempaGame4PageState extends State<GempaGame4Page> {
             ),
           );
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Langkah tidak tepat! Matikan dari saklar listrik utama.',
-                style: TextStyle(fontFamily: 'Titan One', fontSize: 12),
-              ),
-              duration: Duration(milliseconds: 1200),
-              backgroundColor: Colors.redAccent,
-            ),
-          );
+          _triggerWrongIndicator();
         }
       }
     });
@@ -123,25 +138,19 @@ class _GempaGame4PageState extends State<GempaGame4Page> {
           decoration: const BoxDecoration(
             image: DecorationImage(
               image: AssetImage('assets/Background_Sub.png'),
-              fit: BoxFit.cover,
+              fit: BoxFit.fill,
             ),
           ),
-          child: const Center(
+          child: const Align(
+            alignment: Alignment(0.0, -0.14),
             child: Text(
               'GOOD\nJOB!',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Titan One',
                 fontSize: 52,
-                height: 1.1,
+                height: 1.15,
                 color: Colors.white,
-                shadows: [
-                  Shadow(
-                    color: Colors.black26,
-                    offset: Offset(0, 4),
-                    blurRadius: 6,
-                  ),
-                ],
               ),
             ),
           ),
@@ -151,156 +160,204 @@ class _GempaGame4PageState extends State<GempaGame4Page> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF1E88E5),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-              decoration: const BoxDecoration(
-                color: Color(0xFFB0F9FD),
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(28),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black26,
-                    blurRadius: 8,
-                    offset: Offset(0, 4),
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Column(
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 14,
                   ),
-                ],
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Soal – 4',
-                    style: TextStyle(
-                      fontFamily: 'Titan One',
-                      fontSize: 28,
-                      color: Color(0xFF1E88E5),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFB0F9FD),
+                    borderRadius: BorderRadius.vertical(
+                      bottom: Radius.circular(28),
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black26,
+                        blurRadius: 8,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
                   ),
-                  Row(
-                    children: List.generate(
-                      _health,
-                      (index) => Padding(
-                        padding: const EdgeInsets.only(left: 6),
-                        child: Image.asset(
-                          'assets/Health.png',
-                          width: 32,
-                          height: 32,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Icon(
-                                Icons.favorite,
-                                color: Colors.red,
-                                size: 30,
-                              ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Soal – 4',
+                        style: TextStyle(
+                          fontFamily: 'Titan One',
+                          fontSize: 28,
+                          color: Color(0xFF1E88E5),
                         ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Gempa sudah mereda. Tutup saklar agar tidak terjadi korsleting listrik!',
-                      style: TextStyle(
-                        fontFamily: 'Titan One',
-                        fontSize: 17,
-                        color: Colors.white,
-                        height: 1.3,
-                      ),
-                    ),
-                    const SizedBox(height: 30),
-                    Expanded(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          // SAKLAR
-                          GestureDetector(
-                            onTap: _onSaklarPressed,
-                            child: Transform.rotate(
-                              angle: _isSwitchOff ? 3.14159 : 0,
-                              child: Image.asset(
-                                'assets/Gempa_Game/Saklar.png',
-                                width: 70,
-                                height: 130,
-                                fit: BoxFit.contain,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    const Text(
-                                      '🔌',
-                                      style: TextStyle(fontSize: 60),
-                                    ),
-                              ),
-                            ),
-                          ),
-
-                          // TV
-                          GestureDetector(
-                            onTap: _onTvPressed,
+                      Row(
+                        children: List.generate(
+                          _health,
+                          (index) => Padding(
+                            padding: const EdgeInsets.only(left: 6),
                             child: Image.asset(
-                              _isTvOn
-                                  ? 'assets/Gempa_Game/TV_ON.png'
-                                  : 'assets/Gempa_Game/TV_OFF.png',
-                              width: 170,
-                              height: 130,
-                              fit: BoxFit.contain,
+                              'assets/Health.png',
+                              width: 32,
+                              height: 32,
                               errorBuilder: (context, error, stackTrace) =>
-                                  const Text(
-                                    '📺',
-                                    style: TextStyle(fontSize: 70),
+                                  const Icon(
+                                    Icons.favorite,
+                                    color: Colors.red,
+                                    size: 30,
                                   ),
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                PauseGamePage(userLevel: widget.userLevel),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Gempa sudah mereda. Tutup saklar agar tidak terjadi korsleting listrik!',
+                          style: TextStyle(
+                            fontFamily: 'Titan One',
+                            fontSize: 17,
+                            color: Colors.white,
+                            height: 1.3,
                           ),
-                        );
-                      },
-                      child: Container(
-                        width: 54,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFADA32),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white, width: 3),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Colors.black26,
-                              blurRadius: 6,
-                              offset: Offset(0, 3),
+                        ),
+                        const SizedBox(height: 30),
+                        Expanded(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              // SAKLAR
+                              GestureDetector(
+                                onTap: _onSaklarPressed,
+                                child: Transform.rotate(
+                                  angle: _isSwitchOff ? 3.14159 : 0,
+                                  child: Image.asset(
+                                    'assets/Gempa_Game/Saklar.png',
+                                    width: 70,
+                                    height: 130,
+                                    fit: BoxFit.contain,
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            const Text(
+                                              '🔌',
+                                              style: TextStyle(fontSize: 60),
+                                            ),
+                                  ),
+                                ),
+                              ),
+
+                              // TV
+                              GestureDetector(
+                                onTap: _onTvPressed,
+                                child: Image.asset(
+                                  _isTvOn
+                                      ? 'assets/Gempa_Game/TV_ON.png'
+                                      : 'assets/Gempa_Game/TV_OFF.png',
+                                  width: 170,
+                                  height: 130,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Text(
+                                        '📺',
+                                        style: TextStyle(fontSize: 70),
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    PauseGamePage(userLevel: widget.userLevel),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            width: 54,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFADA32),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: Colors.white, width: 3),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Colors.black26,
+                                  blurRadius: 6,
+                                  offset: Offset(0, 3),
+                                ),
+                              ],
                             ),
-                          ],
+                            child: const Icon(
+                              Icons.format_list_bulleted_rounded,
+                              color: Colors.white,
+                              size: 32,
+                            ),
+                          ),
                         ),
-                        child: const Icon(
-                          Icons.format_list_bulleted_rounded,
-                          color: Colors.white,
-                          size: 32,
-                        ),
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Centered "Kurang Tepat" badge with opacity fade transition
+          Center(
+            child: IgnorePointer(
+              ignoring: !_showWrongIndicator,
+              child: AnimatedOpacity(
+                opacity: _showWrongIndicator ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeInOut,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 36,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF43B57),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: Colors.white, width: 4),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Colors.black38,
+                        blurRadius: 10,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Text(
+                    'Kurang Tepat',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Titan One',
+                      fontSize: 26,
+                      color: Colors.black,
+                      height: 1.1,
+                    ),
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

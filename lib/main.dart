@@ -65,8 +65,8 @@ class WelcomePage extends StatelessWidget {
                   shadows: [
                     Shadow(
                       offset: Offset(0, 4),
-                      blurRadius: 4,
-                      color: Colors.black26,
+                      blurRadius: 30,
+                      color: Colors.black,
                     ),
                   ],
                 ),
@@ -84,8 +84,8 @@ class WelcomePage extends StatelessWidget {
                   shadows: [
                     Shadow(
                       offset: Offset(0, 2),
-                      blurRadius: 2,
-                      color: Colors.black26,
+                      blurRadius: 12,
+                      color: Colors.black,
                     ),
                   ],
                 ),
@@ -99,13 +99,16 @@ class WelcomePage extends StatelessWidget {
                     children: [
                       // 1. SHADOW (Drawn first = Behind)
                       Transform.translate(
-                        offset: const Offset(0, 160), // Align with mascot feet
+                        offset: const Offset(
+                          -10,
+                          155,
+                        ), // Align with mascot feet
                         child: Transform.scale(
                           scaleX: 7.0,
                           scaleY: 0.6,
                           child: Container(
-                            width: 200,
-                            height: 50,
+                            width: 60,
+                            height: 100,
                             decoration: BoxDecoration(
                               gradient: RadialGradient(
                                 colors: [
@@ -120,10 +123,10 @@ class WelcomePage extends StatelessWidget {
 
                       // 2. MASCOT IMAGE (Drawn second = In Front)
                       Transform.translate(
-                        offset: const Offset(0, 20),
+                        offset: const Offset(-10, 35),
                         child: Transform(
                           alignment: Alignment.center,
-                          transform: Matrix4.rotationY(math.pi),
+                          transform: Matrix4.rotationY(math.pi)..scale(1.1),
                           child: Image.asset(
                             'assets/Mascot_Pose1.png',
                             height: 400,

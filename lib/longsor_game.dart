@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'longsor_game2.dart';
 import 'pause_game.dart';
@@ -97,25 +98,22 @@ class _LongsorGamePageState extends State<LongsorGamePage> {
           decoration: const BoxDecoration(
             image: DecorationImage(
               image: AssetImage('assets/Background_Sub.png'),
-              fit: BoxFit.cover,
+              fit: BoxFit.fill, // Prevents cropping the top-right cloud & preserves exact layout
             ),
           ),
-          child: const Center(
+          child: const Align(
+            alignment: Alignment(
+              0.0,
+              -0.14,
+            ), // Matches the exact vertical placement in the mockup
             child: Text(
               'GOOD\nJOB!',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Titan One',
                 fontSize: 52,
-                height: 1.1,
+                height: 1.15,
                 color: Colors.white,
-                shadows: [
-                  Shadow(
-                    color: Colors.black26,
-                    offset: Offset(0, 4),
-                    blurRadius: 6,
-                  ),
-                ],
               ),
             ),
           ),
@@ -265,26 +263,10 @@ class _LongsorGamePageState extends State<LongsorGamePage> {
                               ),
                             );
                           },
-                          child: Container(
-                            width: 54,
+                          child: SvgPicture.asset(
+                            'assets/icon/svg/HomeOn.svg',
+                            width: 56,
                             height: 56,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFADA32),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: Colors.white, width: 3),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Colors.black26,
-                                  blurRadius: 6,
-                                  offset: Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.format_list_bulleted_rounded,
-                              color: Colors.white,
-                              size: 32,
-                            ),
                           ),
                         ),
                         TextButton(

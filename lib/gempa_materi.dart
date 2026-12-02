@@ -1,12 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import 'gempa_game.dart';
 
 class GempaMateriPage extends StatefulWidget {
   final int userLevel;
+  final String userName; // 1. Add this
 
-  const GempaMateriPage({super.key, this.userLevel = 4});
+  const GempaMateriPage({
+    super.key,
+    this.userLevel = 1,
+    this.userName = 'Asana', // 2. Add default fallback
+  });
 
   @override
   State<GempaMateriPage> createState() => _GempaMateriPageState();
@@ -41,6 +49,28 @@ class _GempaMateriPageState extends State<GempaMateriPage> {
     if (Navigator.canPop(context)) {
       Navigator.pop(context);
     }
+  }
+
+  void _openAturanCountdown() {
+    _controller.pauseVideo();
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return _AturanCountdownDialog(
+          onStartQuiz: () {
+            Navigator.of(dialogContext).pop();
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    GempaGamePage(userLevel: widget.userLevel),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   @override
@@ -190,17 +220,7 @@ class _GempaMateriPageState extends State<GempaMateriPage> {
                                   borderRadius: BorderRadius.circular(28),
                                 ),
                                 child: ElevatedButton(
-                                  onPressed: () {
-                                    _controller.pauseVideo();
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => GempaGamePage(
-                                          userLevel: widget.userLevel,
-                                        ),
-                                      ),
-                                    );
-                                  },
+                                  onPressed: _openAturanCountdown,
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: const Color(0xFFFADA32),
                                     elevation: 0,
@@ -309,6 +329,122 @@ class _GempaMateriPageState extends State<GempaMateriPage> {
                   ),
                   TextSpan(text: text),
                 ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AturanCountdownDialog extends StatefulWidget {
+  final VoidCallback onStartQuiz;
+
+  const _AturanCountdownDialog({required this.onStartQuiz});
+
+  @override
+  State<_AturanCountdownDialog> createState() => _AturanCountdownDialogState();
+}
+
+class _AturanCountdownDialogState extends State<_AturanCountdownDialog> {
+  int _secondsLeft = 5;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return;
+      if (_secondsLeft > 0) {
+        setState(() {
+          _secondsLeft--;
+        });
+      } else {
+        timer.cancel();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isFinished = _secondsLeft <= 0;
+
+    return Dialog.fullscreen(
+      backgroundColor: const Color(0xFFB4F9FC),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned.fill(
+            child: SvgPicture.asset(
+              'assets/Aturan.svg',
+              width: double.infinity,
+              height: double.infinity,
+              fit: BoxFit.fill,
+              placeholderBuilder: (context) =>
+                  const Center(child: CircularProgressIndicator()),
+            ),
+          ),
+          SafeArea(
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(36, 0, 36, 36),
+                child: !isFinished
+                    ? Container(
+                        width: 66,
+                        height: 66,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFB4F9FC),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFF20A3FD),
+                            width: 4.5,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '$_secondsLeft',
+                          style: const TextStyle(
+                            fontFamily: 'Titan One',
+                            fontSize: 32,
+                            color: Color(0xFF20A3FD),
+                          ),
+                        ),
+                      )
+                    : SizedBox(
+                        width: double.infinity,
+                        height: 62,
+                        child: ElevatedButton(
+                          onPressed: widget.onStartQuiz,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFFADA32),
+                            elevation: 5,
+                            shadowColor: Colors.black26,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(32),
+                              side: const BorderSide(
+                                color: Colors.white,
+                                width: 4,
+                              ),
+                            ),
+                          ),
+                          child: const Text(
+                            'Mulai',
+                            style: TextStyle(
+                              fontFamily: 'Titan One',
+                              fontSize: 28,
+                              color: Colors.black,
+                            ),
+                          ),
+                        ),
+                      ),
               ),
             ),
           ),

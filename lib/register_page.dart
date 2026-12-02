@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'api_service.dart';
 import 'login_page.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -20,32 +21,68 @@ class _RegisterPageState extends State<RegisterPage> {
   RegisterStatus _status = RegisterStatus.idle;
 
   void _handleRegister() async {
+    final String email = _emailController.text.trim();
+    final String username = _usernameController.text.trim();
+    final String password = _passwordController.text.trim();
+
+    // 1. Mandatory field check
+    if (email.isEmpty || username.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Semua kolom wajib diisi dan tidak boleh kosong!'),
+        ),
+      );
+      return;
+    }
+
+    // 2. Email format validation check
+    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+    if (!emailRegex.hasMatch(email)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Format email tidak valid (contoh: user@email.com)'),
+        ),
+      );
+      return;
+    }
+
     setState(() {
       _status = RegisterStatus.loading;
     });
 
-    // 1. Show loading screen for 3 seconds
-    await Future.delayed(const Duration(seconds: 3));
+    // 3. Call backend API to save to MySQL database
+    final result = await ApiService.register(
+      nama: username,
+      email: email,
+      password: password,
+    );
 
     if (!mounted) return;
 
-    // 2. Show success state
-    setState(() {
-      _status = RegisterStatus.success;
-    });
+    if (result['status'] == 'success') {
+      setState(() {
+        _status = RegisterStatus.success;
+      });
 
-    // 3. Show "Daftar akun berhasil" message for 2 seconds
-    await Future.delayed(const Duration(seconds: 2));
+      await Future.delayed(const Duration(seconds: 2));
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    // 4. Automatically navigate back to LoginPage
-    if (Navigator.canPop(context)) {
-      Navigator.pop(context);
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      } else {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const LoginPage()),
+        );
+      }
     } else {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginPage()),
+      setState(() {
+        _status = RegisterStatus.idle;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['message'] ?? 'Registrasi gagal')),
       );
     }
   }
@@ -74,9 +111,7 @@ class _RegisterPageState extends State<RegisterPage> {
           bottom: false,
           child: Stack(
             children: [
-              // ===============================================================
               // TOP LEFT BACK BUTTON (<)
-              // ===============================================================
               Positioned(
                 top: 10,
                 left: 20,
@@ -106,9 +141,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               ),
 
-              // ===============================================================
               // MAIN CONTENT
-              // ===============================================================
               Column(
                 children: [
                   const Spacer(),
@@ -192,9 +225,7 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  // Card Content Switcher based on Register Status
   Widget _buildCardContent() {
-    // 1. Loading Screen State
     if (_status == RegisterStatus.loading) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 36.0),
@@ -223,7 +254,6 @@ class _RegisterPageState extends State<RegisterPage> {
       );
     }
 
-    // 2. Success Screen State
     if (_status == RegisterStatus.success) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 36.0),
@@ -250,11 +280,9 @@ class _RegisterPageState extends State<RegisterPage> {
       );
     }
 
-    // 3. Normal Form State
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Title Text Header
         const Text(
           'Register',
           style: TextStyle(
@@ -265,7 +293,7 @@ class _RegisterPageState extends State<RegisterPage> {
         ),
         const SizedBox(height: 24),
 
-        // Email Input Field
+        // Email Input Field (Strictly Email Type)
         _buildTextField(
           controller: _emailController,
           hintText: 'Email',
@@ -274,16 +302,16 @@ class _RegisterPageState extends State<RegisterPage> {
 
         const SizedBox(height: 16),
 
-        // Username Input Field (Max 15 Characters)
+        // Username Input Field (Strictly Max 8 Characters)
         _buildTextField(
           controller: _usernameController,
           hintText: 'Username',
-          maxLength: 15,
+          maxLength: 8,
         ),
 
         const SizedBox(height: 16),
 
-        // Password Input Field
+        // Password Input Field (No length limit)
         _buildTextField(
           controller: _passwordController,
           hintText: 'Password',
@@ -293,7 +321,6 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  // Reusable TextField Builder Widget
   Widget _buildTextField({
     required TextEditingController controller,
     required String hintText,
@@ -320,7 +347,7 @@ class _RegisterPageState extends State<RegisterPage> {
         ),
         decoration: InputDecoration(
           hintText: hintText,
-          counterText: '', // Hide character counter text
+          counterText: '',
           hintStyle: const TextStyle(
             fontFamily: 'Titan One',
             fontSize: 18,

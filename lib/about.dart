@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'hadiah_page.dart';
 
 class AboutPage extends StatefulWidget {
   final int currentLevel;
+  final String userName;
   final ValueChanged<int>? onLevelChanged;
 
-  const AboutPage({super.key, this.currentLevel = 1, this.onLevelChanged});
+  const AboutPage({
+    super.key,
+    this.currentLevel = 1,
+    this.userName = 'Asana',
+    this.onLevelChanged,
+  });
 
   @override
   State<AboutPage> createState() => _AboutPageState();
@@ -84,27 +91,38 @@ class _AboutPageState extends State<AboutPage> {
       ),
       child: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 80, 20, 110),
+          padding: const EdgeInsets.fromLTRB(22, 74, 22, 110),
           child: Column(
             children: [
               // STATISTIK BINTANG TERKUMPUL
-              Text(
-                'Terkumpul sebanyak :  $totalStars ⭐',
-                style: const TextStyle(
-                  fontFamily: 'Titan One',
-                  fontSize: 18,
-                  color: Colors.white,
-                  shadows: [
-                    Shadow(
-                      color: Colors.black26,
-                      offset: Offset(0, 2),
-                      blurRadius: 4,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Terkumpul sebanyak :  $totalStars ',
+                    style: const TextStyle(
+                      fontFamily: 'Titan One',
+                      fontSize: 18,
+                      color: Colors.white,
+                      shadows: [
+                        Shadow(
+                          color: Colors.black26,
+                          offset: Offset(0, 2),
+                          blurRadius: 4,
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  SvgPicture.asset(
+                    'assets/icon/svg/Stars.svg',
+                    width: 24,
+                    height: 24,
+                  ),
+                ],
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
 
               // BADGE 1: BANJIR
               _buildBadgeCard(
@@ -117,7 +135,7 @@ class _AboutPageState extends State<AboutPage> {
                 onClaim: () => _claimLevel(1),
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
 
               // BADGE 2: LONGSOR
               _buildBadgeCard(
@@ -131,7 +149,7 @@ class _AboutPageState extends State<AboutPage> {
                 onClaim: () => _claimLevel(2),
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
 
               // BADGE 3: KEBAKARAN
               _buildBadgeCard(
@@ -147,7 +165,7 @@ class _AboutPageState extends State<AboutPage> {
                 onClaim: () => _claimLevel(3),
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
 
               // BADGE 4: GEMPA BUMI
               _buildBadgeCard(
@@ -161,9 +179,9 @@ class _AboutPageState extends State<AboutPage> {
                 onClaim: () => _claimLevel(4),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
 
-              // TOMBOL HADIAH
+              // TOMBOL HADIAH (bigger centered pill with star accents)
               GestureDetector(
                 onTap: _gempaClaimed
                     ? () {
@@ -175,41 +193,48 @@ class _AboutPageState extends State<AboutPage> {
                         );
                       }
                     : null,
-                child: Container(
-                  width: double.infinity,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: _gempaClaimed
-                        ? const Color(0xFFFADA32)
-                        : const Color(0xFFD9D9D9),
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: Colors.white, width: 3.5),
-                    boxShadow: _gempaClaimed
-                        ? const [
-                            BoxShadow(
-                              color: Colors.black26,
-                              blurRadius: 6,
-                              offset: Offset(0, 3),
-                            ),
-                          ]
-                        : [],
-                  ),
+                child: Stack(
+                  clipBehavior: Clip.none,
                   alignment: Alignment.center,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text('⭐ ', style: TextStyle(fontSize: 20)),
-                      Text(
+                  children: [
+                    Container(
+                      width: 270,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: _gempaClaimed
+                            ? const Color(0xFFFADA32)
+                            : const Color(0xFFD9D9D9),
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(color: Colors.white, width: 3.5),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Colors.black26,
+                            blurRadius: 6,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
                         'Hadiah',
                         style: TextStyle(
                           fontFamily: 'Titan One',
-                          fontSize: 22,
-                          color: _gempaClaimed ? Colors.black : Colors.black38,
+                          fontSize: 23,
+                          color: _gempaClaimed ? Colors.black : Colors.black87,
                         ),
                       ),
-                      const Text(' ⭐', style: TextStyle(fontSize: 20)),
-                    ],
-                  ),
+                    ),
+                    const Positioned(
+                      left: -12,
+                      top: -12,
+                      child: Text('✨', style: TextStyle(fontSize: 24)),
+                    ),
+                    const Positioned(
+                      right: -12,
+                      top: -12,
+                      child: Text('✨', style: TextStyle(fontSize: 24)),
+                    ),
+                  ],
                 ),
               ),
 
@@ -218,7 +243,7 @@ class _AboutPageState extends State<AboutPage> {
               // TOMBOL KEMBALI
               SizedBox(
                 width: double.infinity,
-                height: 56,
+                height: 54,
                 child: ElevatedButton(
                   onPressed: () {
                     if (Navigator.canPop(context)) {
@@ -227,10 +252,11 @@ class _AboutPageState extends State<AboutPage> {
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFFADA32),
-                    elevation: 0,
+                    elevation: 4,
+                    shadowColor: Colors.black26,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(28),
-                      side: const BorderSide(color: Colors.white, width: 3.5),
+                      side: const BorderSide(color: Colors.white, width: 3),
                     ),
                   ),
                   child: const Text(
@@ -259,128 +285,157 @@ class _AboutPageState extends State<AboutPage> {
     required bool canClaim,
     required VoidCallback onClaim,
   }) {
-    String titleText = 'level $levelNum';
+    final String titleText = 'level $levelNum';
     String descText;
     if (levelNum == 1) {
       descText = stars >= 3
-          ? 'Asana paham cara melakukan mitigasi banjir'
+          ? '${widget.userName} paham cara melakukan mitigasi banjir'
           : 'Pemahaman mitigasi banjir masih kurang';
     } else if (levelNum == 2) {
       descText = stars >= 3
-          ? 'Asana paham cara melakukan mitigasi longsor'
+          ? '${widget.userName} paham cara melakukan mitigasi longsor'
           : 'Pemahaman mitigasi longsor masih kurang';
     } else if (levelNum == 3) {
       descText = stars >= 3
-          ? 'Asana paham cara melakukan mitigasi kebakaran'
+          ? '${widget.userName} paham cara melakukan mitigasi kebakaran'
           : 'Pemahaman mitigasi kebakaran masih kurang';
     } else {
       descText = stars >= 3
-          ? 'Asana paham cara melakukan mitigasi gempa'
+          ? '${widget.userName} paham cara melakukan mitigasi gempa'
           : 'Pemahaman mitigasi gempa bumi masih kurang';
     }
 
-    Color bgColor = isUnlocked
+    final Color bgColor = isUnlocked
         ? const Color(0xFFB0F9FD)
         : const Color(0xFFD9D9D9);
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white, width: 3),
-        boxShadow: const [
-          BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 3)),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              isUnlocked ? emoji : '🔒',
-              style: TextStyle(fontSize: isUnlocked ? 28 : 22),
-            ),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: double.infinity,
+          height: 116, // Fixed height so every card is identical in size
+          padding: const EdgeInsets.fromLTRB(14, 10, 18, 14),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(34),
+            border: Border.all(color: const Color(0xFF1988D9), width: 3.5),
+            boxShadow: const [
+              BoxShadow(
+                color: Colors.black26,
+                blurRadius: 8,
+                offset: Offset(0, 5),
+              ),
+            ],
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Circular white badge icon on the left
+              Container(
+                width: 68,
+                height: 68,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(emoji, style: const TextStyle(fontSize: 34)),
+              ),
+              const SizedBox(width: 14),
+              // Title, Star Counter, and Description
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      titleText,
-                      style: TextStyle(
-                        fontFamily: 'Titan One',
-                        fontSize: 16,
-                        color: isUnlocked
-                            ? const Color(0xFF1E88E5)
-                            : Colors.grey[700],
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          titleText,
+                          style: const TextStyle(
+                            fontFamily: 'Titan One',
+                            fontSize: 22,
+                            color: Colors.black87,
+                          ),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '$stars',
+                              style: const TextStyle(
+                                fontFamily: 'Titan One',
+                                fontSize: 20,
+                                color: Colors.black87,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            SvgPicture.asset(
+                              'assets/icon/svg/Stars.svg',
+                              width: 24,
+                              height: 24,
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    Text(
-                      '$stars/3 ⭐',
-                      style: TextStyle(
-                        fontFamily: 'Titan One',
-                        fontSize: 14,
-                        color: isUnlocked ? Colors.black87 : Colors.grey[600],
+                    const SizedBox(height: 3),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 48),
+                      child: Text(
+                        descText,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Titan One',
+                          fontSize: 12,
+                          height: 1.15,
+                          color: Color(0xFF20A3FD),
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  isUnlocked ? descText : 'Belum terbuka',
-                  style: TextStyle(
-                    fontFamily: 'OpenSans',
-                    fontWeight: FontWeight.w600,
-                    fontSize: 11.5,
-                    color: isUnlocked ? Colors.black87 : Colors.grey[600],
+              ),
+            ],
+          ),
+        ),
+
+        // Bottom-right Claim pill button
+        Positioned(
+          right: 6,
+          bottom: -10,
+          child: GestureDetector(
+            onTap: canClaim ? onClaim : null,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+              decoration: BoxDecoration(
+                color: canClaim
+                    ? const Color(0xFFFADA32)
+                    : const Color(0xFFD9D9D9),
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black26,
+                    blurRadius: 5,
+                    offset: Offset(0, 3),
                   ),
+                ],
+              ),
+              child: Text(
+                isClaimed ? 'Claimed' : 'Claim',
+                style: TextStyle(
+                  fontFamily: 'Titan One',
+                  fontSize: 13,
+                  color: canClaim ? Colors.black : Colors.black87,
                 ),
-                const SizedBox(height: 6),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: SizedBox(
-                    height: 28,
-                    child: ElevatedButton(
-                      onPressed: canClaim ? onClaim : null,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: canClaim
-                            ? const Color(0xFFFADA32)
-                            : const Color(0xFFE0E0E0),
-                        disabledBackgroundColor: const Color(0xFFE0E0E0),
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: Text(
-                        isClaimed ? 'Claimed' : 'Claim',
-                        style: TextStyle(
-                          fontFamily: 'Titan One',
-                          fontSize: 11,
-                          color: canClaim ? Colors.black : Colors.black38,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

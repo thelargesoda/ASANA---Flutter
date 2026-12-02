@@ -90,25 +90,22 @@ class _LongsorGame4PageState extends State<LongsorGame4Page> {
           decoration: const BoxDecoration(
             image: DecorationImage(
               image: AssetImage('assets/Background_Sub.png'),
-              fit: BoxFit.cover,
+              fit: BoxFit.fill, // Prevents cropping the top-right cloud & preserves exact layout
             ),
           ),
-          child: const Center(
+          child: const Align(
+            alignment: Alignment(
+              0.0,
+              -0.14,
+            ), // Matches the exact vertical placement in the mockup
             child: Text(
               'GOOD\nJOB!',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Titan One',
                 fontSize: 52,
-                height: 1.1,
+                height: 1.15,
                 color: Colors.white,
-                shadows: [
-                  Shadow(
-                    color: Colors.black26,
-                    offset: Offset(0, 4),
-                    blurRadius: 6,
-                  ),
-                ],
               ),
             ),
           ),
@@ -192,12 +189,12 @@ class _LongsorGame4PageState extends State<LongsorGame4Page> {
                         children: [
                           _buildRoadOption(
                             'assets/Longsor_Game/Jalan_Pelangi.png',
-                            true,
+                            false,
                           ),
                           const SizedBox(height: 24),
                           _buildRoadOption(
                             'assets/Longsor_Game/Jalan_Broken.png',
-                            false,
+                            true,
                           ),
                         ],
                       ),

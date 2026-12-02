@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'api_service.dart';
 import 'main_wrapper.dart';
 
 class ScoringPage extends StatefulWidget {
+  final String userName;
   final int health;
   final int currentLevel;
   final bool isBanjirGame;
@@ -13,6 +15,7 @@ class ScoringPage extends StatefulWidget {
 
   const ScoringPage({
     super.key,
+    this.userName = 'Asana',
     this.health = 3,
     this.currentLevel = 1,
     this.isBanjirGame = false,
@@ -26,48 +29,86 @@ class ScoringPage extends StatefulWidget {
 }
 
 class _ScoringPageState extends State<ScoringPage> {
-  late int _resolvedLevel;
+  int _resolvedLevel = 1;
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _resolvedLevel = widget.currentLevel;
-    _saveGameStars();
-
-    if (widget.health > 0) {
-      if (widget.isBanjirGame) {
-        if (_resolvedLevel < 2) _resolvedLevel = 2;
-      } else if (widget.isLongsorGame) {
-        if (_resolvedLevel < 3) _resolvedLevel = 3;
-      } else if (widget.isKebakaranGame) {
-        if (_resolvedLevel < 4) _resolvedLevel = 4;
-      } else if (widget.isGempaGame) {
-        if (_resolvedLevel < 4) _resolvedLevel = 4;
-      }
-    }
+    _initializeAndSaveProgress();
   }
 
-  Future<void> _saveGameStars() async {
+  Future<void> _initializeAndSaveProgress() async {
     final prefs = await SharedPreferences.getInstance();
+
+    // 1. Pull the absolute latest level and name from local storage to prevent defaults
+    int savedLevel = prefs.getInt('logged_user_level') ?? widget.currentLevel;
+    String savedName = prefs.getString('logged_user_name') ?? widget.userName;
+
+    _resolvedLevel = savedLevel;
+
+    // 2. Calculate level progression if the user passed the game (health > 0)
+    if (widget.health > 0) {
+      if (widget.isBanjirGame && _resolvedLevel < 2) {
+        _resolvedLevel = 2;
+      } else if (widget.isLongsorGame && _resolvedLevel < 3) {
+        _resolvedLevel = 3;
+      } else if (widget.isKebakaranGame && _resolvedLevel < 4) {
+        _resolvedLevel = 4;
+      } else if (widget.isGempaGame && _resolvedLevel < 4) {
+        _resolvedLevel = 4;
+      }
+    }
+
+    // 3. Calculate earned stars and update game-specific records
     int earnedStars = widget.health > 0 ? widget.health : 0;
 
     if (widget.isBanjirGame) {
       int current = prefs.getInt('banjir_stars') ?? 0;
-      if (earnedStars > current) prefs.setInt('banjir_stars', earnedStars);
+      if (earnedStars > current)
+        await prefs.setInt('banjir_stars', earnedStars);
     } else if (widget.isLongsorGame) {
       int current = prefs.getInt('longsor_stars') ?? 0;
-      if (earnedStars > current) prefs.setInt('longsor_stars', earnedStars);
+      if (earnedStars > current)
+        await prefs.setInt('longsor_stars', earnedStars);
     } else if (widget.isKebakaranGame) {
       int current = prefs.getInt('kebakaran_stars') ?? 0;
-      if (earnedStars > current) prefs.setInt('kebakaran_stars', earnedStars);
+      if (earnedStars > current)
+        await prefs.setInt('kebakaran_stars', earnedStars);
     } else if (widget.isGempaGame) {
       int current = prefs.getInt('gempa_stars') ?? 0;
-      if (earnedStars > current) prefs.setInt('gempa_stars', earnedStars);
+      if (earnedStars > current) await prefs.setInt('gempa_stars', earnedStars);
     }
+
+    int totalStars =
+        (prefs.getInt('banjir_stars') ?? 0) +
+        (prefs.getInt('longsor_stars') ?? 0) +
+        (prefs.getInt('kebakaran_stars') ?? 0) +
+        (prefs.getInt('gempa_stars') ?? 0);
+
+    // 4. Save updated session back into SharedPreferences permanently
+    await prefs.setString('logged_user_name', savedName);
+    await prefs.setInt('logged_user_level', _resolvedLevel);
+    await prefs.setInt('total_stars', totalStars);
+
+    // 5. Sync progress to MySQL backend database via ApiService
+    await ApiService.updateProgress(
+      nama: savedName,
+      userLevel: _resolvedLevel,
+      totalStars: totalStars,
+    );
+
+    setState(() {
+      _isLoading = false;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
     final bool isFailed = widget.health <= 0;
 
     String bannerText;
@@ -216,12 +257,24 @@ class _ScoringPageState extends State<ScoringPage> {
                         ],
                       ),
                       child: ElevatedButton(
-                        onPressed: () {
+                        onPressed: () async {
+                          // Read live verified credentials right before leaving
+                          final prefs = await SharedPreferences.getInstance();
+                          final activeName =
+                              prefs.getString('logged_user_name') ??
+                              widget.userName;
+                          final activeLevel =
+                              prefs.getInt('logged_user_level') ??
+                              _resolvedLevel;
+
+                          if (!context.mounted) return;
+
                           Navigator.of(context).pushAndRemoveUntil(
                             MaterialPageRoute(
                               builder: (context) => MainWrapper(
+                                userName: activeName,
+                                userLevel: activeLevel,
                                 initialIndex: 0,
-                                userLevel: _resolvedLevel,
                               ),
                             ),
                             (route) => false,

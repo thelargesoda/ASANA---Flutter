@@ -27,12 +27,12 @@ class LevelInfoPage extends StatelessWidget {
             child: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 28,
-                  vertical: 10,
+                  horizontal: 24,
+                  vertical: 12,
                 ),
                 child: Column(
                   children: [
-                    const SizedBox(height: 70),
+                    const SizedBox(height: 68),
                     const Spacer(),
 
                     // Level 1 & Level 2 Row
@@ -52,7 +52,7 @@ class LevelInfoPage extends StatelessWidget {
                       ],
                     ),
 
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 22),
 
                     // Level 3 & Level 4 Row
                     Row(
@@ -73,15 +73,12 @@ class LevelInfoPage extends StatelessWidget {
 
                     const Spacer(),
 
-                    // "KEMBALI" BUTTON (SHIFTED UPWARDS)
+                    // "KEMBALI" BUTTON
                     Transform.translate(
-                      offset: const Offset(
-                        0,
-                        -12,
-                      ), // Adjust this negative number to shift higher or lower
+                      offset: const Offset(0, -10),
                       child: SizedBox(
                         width: double.infinity,
-                        height: 56,
+                        height: 60,
                         child: Container(
                           decoration: BoxDecoration(
                             boxShadow: const [
@@ -91,7 +88,7 @@ class LevelInfoPage extends StatelessWidget {
                                 offset: Offset(0, 4),
                               ),
                             ],
-                            borderRadius: BorderRadius.circular(28),
+                            borderRadius: BorderRadius.circular(32),
                           ),
                           child: ElevatedButton(
                             onPressed: () {
@@ -111,7 +108,7 @@ class LevelInfoPage extends StatelessWidget {
                               backgroundColor: const Color(0xFFFADA32),
                               elevation: 0,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(28),
+                                borderRadius: BorderRadius.circular(32),
                                 side: const BorderSide(
                                   color: Colors.white,
                                   width: 3.5,
@@ -122,7 +119,7 @@ class LevelInfoPage extends StatelessWidget {
                               'Kembali',
                               style: TextStyle(
                                 fontFamily: 'Titan One',
-                                fontSize: 24,
+                                fontSize: 26,
                                 color: Colors.black,
                               ),
                             ),
@@ -131,7 +128,7 @@ class LevelInfoPage extends StatelessWidget {
                       ),
                     ),
 
-                    const SizedBox(height: 70),
+                    const SizedBox(height: 90),
                   ],
                 ),
               ),
@@ -182,37 +179,37 @@ class LevelInfoPage extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 120,
-          height: 120,
+          width: 148,
+          height: 148,
           decoration: BoxDecoration(
             color: isUnlocked
                 ? const Color(0xFFB0F9FD)
                 : const Color(0xFFD9D9D9),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: Colors.white, width: 3.5),
+            borderRadius: BorderRadius.circular(36),
+            border: Border.all(color: const Color(0xFF1988D9), width: 3.5),
             boxShadow: const [
               BoxShadow(
                 color: Colors.black26,
                 blurRadius: 10,
-                offset: Offset(0, 5),
+                offset: Offset(0, 6),
               ),
             ],
           ),
           alignment: Alignment.center,
-          child: Text(emoji, style: const TextStyle(fontSize: 50)),
+          child: Text(emoji, style: const TextStyle(fontSize: 66)),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Text(
           'level $levelNumber',
           style: const TextStyle(
             fontFamily: 'Titan One',
-            fontSize: 22,
+            fontSize: 26,
             color: Colors.white,
             shadows: [
               Shadow(
                 color: Colors.black38,
-                offset: Offset(0, 2),
-                blurRadius: 4,
+                offset: Offset(0, 3),
+                blurRadius: 5,
               ),
             ],
           ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'about.dart';
 import 'homepage.dart';
@@ -6,14 +7,14 @@ import 'materi_option.dart';
 import 'navbar.dart';
 
 class MainWrapper extends StatefulWidget {
-  final String userName;
-  final int userLevel;
+  final String? userName;
+  final int? userLevel;
   final int initialIndex;
 
   const MainWrapper({
     super.key,
-    this.userName = 'Asana',
-    this.userLevel = 1,
+    this.userName,
+    this.userLevel,
     this.initialIndex = 0,
   });
 
@@ -23,45 +24,73 @@ class MainWrapper extends StatefulWidget {
 
 class _MainWrapperState extends State<MainWrapper> {
   late int _selectedIndex;
-  late int _userLevel;
+  int _userLevel = 1;
+  String _userName = 'Asana';
+  bool _isLoadingSession = true;
 
   @override
   void initState() {
     super.initState();
     _selectedIndex = widget.initialIndex;
-    _userLevel = widget.userLevel;
+    _loadSession();
+  }
+
+  Future<void> _loadSession() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // SAFETY NET: If parameters are empty, fallback to local storage session instead of hardcoded defaults
+    final resolvedName =
+        widget.userName ?? prefs.getString('logged_user_name') ?? 'Asana';
+    final resolvedLevel =
+        widget.userLevel ?? prefs.getInt('logged_user_level') ?? 1;
+
+    // Ensure session is always persistently stored and synchronized
+    await prefs.setString('logged_user_name', resolvedName);
+    await prefs.setInt('logged_user_level', resolvedLevel);
+
+    setState(() {
+      _userName = resolvedName;
+      _userLevel = resolvedLevel;
+      _isLoadingSession = false;
+    });
   }
 
   @override
   void didUpdateWidget(covariant MainWrapper oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Automatically sync state when user level changes (e.g., returning from ScoringPage)
-    if (widget.userLevel != oldWidget.userLevel) {
+    if (widget.userLevel != null && widget.userLevel != _userLevel) {
       setState(() {
-        _userLevel = widget.userLevel;
+        _userLevel = widget.userLevel!;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoadingSession) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
     final List<Widget> pages = [
       HomePage(
         userLevel: _userLevel,
+        userName: _userName,
         onMateriPressed: () {
           setState(() {
-            _selectedIndex = 1; // Switches tab to Materi Option
+            _selectedIndex = 1;
           });
         },
       ),
-      MateriOptionPage(userLevel: _userLevel),
+      MateriOptionPage(userLevel: _userLevel, userName: _userName),
       AboutPage(
         currentLevel: _userLevel,
-        onLevelChanged: (newLevel) {
+        userName: _userName,
+        onLevelChanged: (newLevel) async {
           setState(() {
-            _userLevel =
-                newLevel; // Updates level state globally across navbar & app
+            _userLevel = newLevel;
           });
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setInt('logged_user_level', newLevel);
         },
       ),
     ];
@@ -69,21 +98,13 @@ class _MainWrapperState extends State<MainWrapper> {
     return Scaffold(
       body: Stack(
         children: [
-          // 1. ACTIVE PAGE CONTENT
           IndexedStack(index: _selectedIndex, children: pages),
-
-          // 2. PERSISTENT TOP NAVBAR
           Positioned(
             top: 0,
             left: 0,
             right: 0,
-            child: CustomTopNavBar(
-              userName: widget.userName,
-              userLevel: _userLevel,
-            ),
+            child: CustomTopNavBar(userName: _userName, userLevel: _userLevel),
           ),
-
-          // 3. PERSISTENT BOTTOM NAVBAR
           Positioned(
             bottom: 0,
             left: 0,

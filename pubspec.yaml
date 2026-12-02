@@ -11,22 +11,19 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  youtube_player_iframe: ^5.2.1
+  youtube_player_iframe: ^6.0.2
   flutter_inappwebview: ^6.2.0-beta.3
   shared_preferences: ^2.2.2
-
-  youtube_player_flutter: ^9.0.0
-
-  cupertino_icons: ^1.0.8
+  webview_flutter: ^4.10.0
+  youtube_player_flutter: ^10.0.1
+  cupertino_icons: ^2.0.0
+  http: ^1.6.0
+  flutter_svg: ^2.4.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-
   flutter_lints: ^6.0.0
-
-dependency_overrides:
-  webview_flutter_android: 3.16.1
 
 flutter:
   uses-material-design: true
@@ -43,6 +40,7 @@ flutter:
     - assets/icon/MateriIconOn.png
     - assets/icon/MateriIconOff.png
     - assets/icon/UserIcon.png
+    - assets/icon/Banjir_Logo.png
     - assets/Trashed_Apple.png
     - assets/TrashBin.png
     - assets/Health.png
@@ -58,6 +56,7 @@ flutter:
     - assets/Plastik.png
     - assets/Kaleng.png
     - assets/Kaleng2.png
+    - assets/Background_About.png
     - assets/Kebakaran_Game/Helm.png
     - assets/Kebakaran_Game/Masker.png
     - assets/Kebakaran_Game/Obat.png
@@ -82,10 +81,28 @@ flutter:
     - assets/Gempa_Game/Pink_Vase.png
     - assets/Gempa_Game/Yellow_Vase.png
     - assets/Gempa_Game/Environtment_1.png
-    - assets/Gempa_Game/TV_On.png
-    - assets/Gempa_Game/TV_Off.png
+    - assets/Gempa_Game/TV_ON.png
+    - assets/Gempa_Game/TV_OFF.png
     - assets/Gempa_Game/Saklar.png
-    - assets/Background_About.png
+    - assets/icon/svg/HomeOff.svg
+    - assets/icon/svg/HomeOn.svg
+    - assets/icon/svg/MateriOn.svg
+    - assets/icon/svg/MateriOff.svg
+    - assets/icon/svg/StarOff.svg
+    - assets/icon/svg/StarOn.svg
+    - assets/icon/svg/Stars.svg
+    - assets/icon/svg/Indicator.svg
+    - assets/Aturan.svg
+    - assets/icon/Gempa_New.png
+    - assets/icon/Banjir_New.png
+    - assets/icon/Kebakaran_New.png
+    - assets/icon/Longsor_New.png
+    - assets/Banjir_Game/Anorganik.png
+    - assets/Banjir_Game/B3.png
+    - assets/Banjir_Game/Organik.png
+    - assets/MascotFaceAnimIdle.gif
+    - assets/MascotFaceAnimSpeak.gif
+    - assets/MascotAnimIdle.gif
 
   fonts:
     - family: Titan One
@@ -95,3 +112,14 @@ flutter:
     - family: Open Sans
       fonts:
         - asset: assets/fonts/OpenSans-SemiBold.ttf
+
+    - family: Mona Sans
+      fonts:
+        - asset: assets/fonts/MonaSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/MonaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/MonaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/MonaSans-Bold.ttf
+          weight: 700
