@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'kebakaran_game5.dart';
 import 'pause_game.dart';
@@ -21,6 +22,10 @@ class KebakaranGame4Page extends StatefulWidget {
 }
 
 class _KebakaranGame4PageState extends State<KebakaranGame4Page> {
+  static const int _currentQuestionStep = 4;
+  static const int _totalQuestions = 5;
+  static const Color _asanaBlue = Color(0xFF146399);
+
   late int _health;
   bool _isBucketVisible = true;
   bool _isTowelWet = false;
@@ -115,216 +120,285 @@ class _KebakaranGame4PageState extends State<KebakaranGame4Page> {
     }
   }
 
+  Widget _buildStepProgressBar() {
+    final double beginProgress = (_currentQuestionStep - 1)
+        .clamp(0, _totalQuestions)
+        .toDouble();
+    final double endProgress = _currentQuestionStep.toDouble();
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: beginProgress, end: endProgress),
+      duration: const Duration(milliseconds: 1350),
+      curve: Curves.easeInOutCubic,
+      builder: (context, animatedStep, _) {
+        final double fillFraction =
+            ((animatedStep - 1.0) / (_totalQuestions - 1)).clamp(0.0, 1.0);
+
+        return SizedBox(
+          height: 30,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(
+                left: 14,
+                right: 14,
+                child: Container(
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.75),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 14,
+                right: 14,
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: fillFraction,
+                  child: Container(
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFADA32),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(_totalQuestions, (index) {
+                  final int stepNumber = index + 1;
+                  final bool isCurrent = stepNumber == _currentQuestionStep;
+                  final bool isReached = animatedStep >= stepNumber - 0.08;
+
+                  final Color circleColor = isReached
+                      ? const Color(0xFFFADA32)
+                      : const Color(0xFFD8E4EC);
+
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: circleColor,
+                      shape: BoxShape.circle,
+                      boxShadow: isCurrent && isReached
+                          ? const [
+                              BoxShadow(
+                                color: Colors.black26,
+                                blurRadius: 4,
+                                offset: Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Text(
+                      '$stepNumber',
+                      style: TextStyle(
+                        fontFamily: 'Titan One',
+                        fontSize: 13,
+                        height: 1.0,
+                        color: isReached ? _asanaBlue : Colors.white,
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isFinished) {
       return Scaffold(
-        body: Container(
-          width: double.infinity,
-          height: double.infinity,
-          decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage('assets/Background_Sub.png'),
-              fit: BoxFit.fill,
-            ),
-          ),
-          child: const Align(
-            alignment: Alignment(0.0, -0.14),
-            child: Text(
-              'GOOD\nJOB!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Titan One',
-                fontSize: 52,
-                height: 1.15,
-                color: Colors.white,
-              ),
-            ),
-          ),
+        body: SizedBox.expand(
+          child: SvgPicture.asset('assets/Pintar.svg', fit: BoxFit.fill),
         ),
       );
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF1E88E5),
+      backgroundColor: const Color(0xFFB0F9FD),
       body: Stack(
         children: [
           SafeArea(
+            bottom: false,
             child: Column(
               children: [
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 14,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFB0F9FD),
-                    borderRadius: BorderRadius.vertical(
-                      bottom: Radius.circular(28),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black26,
-                        blurRadius: 8,
-                        offset: Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  padding: const EdgeInsets.fromLTRB(22, 14, 22, 16),
+                  decoration: const BoxDecoration(color: Color(0xFFB0F9FD)),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'Soal – 4',
-                        style: TextStyle(
-                          fontFamily: 'Titan One',
-                          fontSize: 28,
-                          color: Color(0xFF1E88E5),
-                        ),
-                      ),
                       Row(
-                        children: List.generate(
-                          _health,
-                          (index) => Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: Image.asset(
-                              'assets/Health.png',
-                              width: 32,
-                              height: 32,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  const Icon(
-                                    Icons.favorite,
-                                    color: Colors.red,
-                                    size: 30,
-                                  ),
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Kebakaran',
+                            style: TextStyle(
+                              fontFamily: 'Titan One',
+                              fontSize: 30,
+                              color: Color(0xFF1E88E5),
                             ),
                           ),
-                        ),
+                          Row(
+                            children: List.generate(
+                              _health,
+                              (index) => Padding(
+                                padding: const EdgeInsets.only(left: 6),
+                                child: Image.asset(
+                                  'assets/Health.png',
+                                  width: 30,
+                                  height: 30,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(
+                                        Icons.favorite,
+                                        color: Colors.red,
+                                        size: 30,
+                                      ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
+                      const SizedBox(height: 10),
+                      _buildStepProgressBar(),
                     ],
                   ),
                 ),
                 Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Wajan di dapur terbakar, lakukan langkah-langkah memadamkan api dengan benar!',
-                          style: TextStyle(
-                            fontFamily: 'Titan One',
-                            fontSize: 17,
-                            color: Colors.white,
-                            height: 1.3,
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        Center(
-                          child: DragTarget<String>(
-                            onAccept: (data) => _onTowelDroppedOnPan(),
-                            builder: (context, candidateData, rejectedData) {
-                              return Image.asset(
-                                _isPanExtinguished
-                                    ? 'assets/Kebakaran_Game/Pan_Normal.png'
-                                    : 'assets/Kebakaran_Game/Pan_Fire.png',
-                                width: 140,
-                                height: 120,
-                                fit: BoxFit.contain,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    const Text(
-                                      '🍳',
-                                      style: TextStyle(fontSize: 70),
-                                    ),
-                              );
-                            },
-                          ),
-                        ),
-                        const Spacer(),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  child: Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF209CFF),
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(36),
+                      ),
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(22, 26, 22, 18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (_isBucketVisible)
-                              DragTarget<String>(
-                                onAccept: (data) {
-                                  if (data == 'towel') {
-                                    _onTowelDroppedOnBucket();
-                                  }
-                                },
+                            const Text(
+                              'Wajan di dapur terbakar, lakukan langkah-langkah memadamkan api dengan benar!',
+                              style: TextStyle(
+                                fontFamily: 'Titan One',
+                                fontSize: 18,
+                                color: Colors.white,
+                                height: 1.25,
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            Center(
+                              child: DragTarget<String>(
+                                onAcceptWithDetails: (_) =>
+                                    _onTowelDroppedOnPan(),
                                 builder: (context, candidateData, rejectedData) {
                                   return Image.asset(
-                                    'assets/Kebakaran_Game/Water_Bucket.png',
+                                    _isPanExtinguished
+                                        ? 'assets/Kebakaran_Game/Pan_Normal.png'
+                                        : 'assets/Kebakaran_Game/Pan_Fire.png',
+                                    width: 150,
+                                    height: 130,
+                                    fit: BoxFit.contain,
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            const Text(
+                                              '🍳',
+                                              style: TextStyle(fontSize: 70),
+                                            ),
+                                  );
+                                },
+                              ),
+                            ),
+                            const Spacer(),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: [
+                                if (_isBucketVisible)
+                                  DragTarget<String>(
+                                    onAcceptWithDetails: (details) {
+                                      if (details.data == 'towel') {
+                                        _onTowelDroppedOnBucket();
+                                      }
+                                    },
+                                    builder:
+                                        (context, candidateData, rejectedData) {
+                                          return Image.asset(
+                                            'assets/Kebakaran_Game/Water_Bucket.png',
+                                            width: 100,
+                                            height: 100,
+                                            fit: BoxFit.contain,
+                                            errorBuilder:
+                                                (context, error, stackTrace) =>
+                                                    const Text(
+                                                      '🪣',
+                                                      style: TextStyle(
+                                                        fontSize: 55,
+                                                      ),
+                                                    ),
+                                          );
+                                        },
+                                  ),
+                                Draggable<String>(
+                                  data: 'towel',
+                                  feedback: Image.asset(
+                                    'assets/Kebakaran_Game/Towel.png',
+                                    width: 90,
+                                    height: 90,
+                                  ),
+                                  childWhenDragging: const SizedBox(
+                                    width: 90,
+                                    height: 90,
+                                  ),
+                                  child: Image.asset(
+                                    'assets/Kebakaran_Game/Towel.png',
                                     width: 90,
                                     height: 90,
                                     fit: BoxFit.contain,
                                     errorBuilder:
                                         (context, error, stackTrace) =>
                                             const Text(
-                                              '🪣',
-                                              style: TextStyle(fontSize: 50),
+                                              '🧺',
+                                              style: TextStyle(fontSize: 55),
                                             ),
-                                  );
-                                },
-                              ),
-                            Draggable<String>(
-                              data: 'towel',
-                              feedback: Image.asset(
-                                'assets/Kebakaran_Game/Towel.png',
-                                width: 80,
-                                height: 80,
-                              ),
-                              childWhenDragging: const SizedBox(
-                                width: 80,
-                                height: 80,
-                              ),
-                              child: Image.asset(
-                                'assets/Kebakaran_Game/Towel.png',
-                                width: 80,
-                                height: 80,
-                                fit: BoxFit.contain,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    const Text(
-                                      '🧺',
-                                      style: TextStyle(fontSize: 50),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => PauseGamePage(
+                                      userLevel: widget.userLevel,
                                     ),
+                                  ),
+                                );
+                              },
+                              child: SvgPicture.asset(
+                                'assets/icon/svg/HomeOn.svg',
+                                width: 56,
+                                height: 56,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 20),
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    PauseGamePage(userLevel: widget.userLevel),
-                              ),
-                            );
-                          },
-                          child: Container(
-                            width: 54,
-                            height: 56,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFADA32),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: Colors.white, width: 3),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Colors.black26,
-                                  blurRadius: 6,
-                                  offset: Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.format_list_bulleted_rounded,
-                              color: Colors.white,
-                              size: 32,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -332,7 +406,6 @@ class _KebakaranGame4PageState extends State<KebakaranGame4Page> {
             ),
           ),
 
-          // Centered wrong indicator with opacity fade transition
           Center(
             child: IgnorePointer(
               ignoring: !_showWrongIndicator,
@@ -341,9 +414,8 @@ class _KebakaranGame4PageState extends State<KebakaranGame4Page> {
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeInOut,
                 child: Container(
-                  constraints: const BoxConstraints(maxWidth: 320),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 28,
+                    horizontal: 36,
                     vertical: 16,
                   ),
                   decoration: BoxDecoration(
@@ -359,15 +431,13 @@ class _KebakaranGame4PageState extends State<KebakaranGame4Page> {
                     ],
                   ),
                   child: const Text(
-                    'Langkah kurang tepat! Basahi handuk dengan air terlebih dahulu.',
+                    'Kurang Tepat',
                     textAlign: TextAlign.center,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontFamily: 'Titan One',
-                      fontSize: 15,
+                      fontSize: 26,
                       color: Colors.black,
-                      height: 1.2,
+                      height: 1.1,
                     ),
                   ),
                 ),

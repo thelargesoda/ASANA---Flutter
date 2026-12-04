@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_service.dart';
@@ -213,27 +214,27 @@ class _ScoringPageState extends State<ScoringPage>
 
   Widget _buildStarSlot({
     required int index,
+    required String assetPath,
     required double size,
     required double verticalOffset,
+    required double horizontalOffset,
   }) {
-    // Fixed slot width keeps positions 1/3, 2/3, 3/3 identical to the reference layout
-    // even when stars 2 or 3 are not earned yet.
     return SizedBox(
-      width: 78,
-      height: 104,
+      width: 112,
+      height: 136,
       child: Transform.translate(
-        offset: Offset(0, verticalOffset),
+        offset: Offset(horizontalOffset, verticalOffset),
         child: FadeTransition(
           opacity: _starFadeAnimations[index],
           child: SlideTransition(
             position: _starSlideAnimations[index],
             child: Center(
               child: Image.asset(
-                'assets/icon/Stars.png',
+                assetPath,
                 width: size,
                 height: size,
                 fit: BoxFit.contain,
-                filterQuality: FilterQuality.medium,
+                filterQuality: FilterQuality.none,
                 errorBuilder: (context, error, stackTrace) => Icon(
                   Icons.star_rounded,
                   size: size,
@@ -272,7 +273,10 @@ class _ScoringPageState extends State<ScoringPage>
       body: Stack(
         children: [
           Positioned.fill(
-            child: Image.asset('assets/Background_Sub.png', fit: BoxFit.cover),
+            child: SvgPicture.asset(
+              'assets/Background_Svg.svg',
+              fit: BoxFit.cover,
+            ),
           ),
           if (isFailed)
             Positioned.fill(
@@ -322,18 +326,37 @@ class _ScoringPageState extends State<ScoringPage>
                           const Text('🌍', style: TextStyle(fontSize: 100)),
                     )
                   else
-                    // Fixed 3-slot arch layout matching the 3/3, 2/3, 1/3 reference image
+                    // Side stars bigger, middle star slightly smaller & elevated with sparkles
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        // 1/3 position (Left, slightly lower)
-                        _buildStarSlot(index: 0, size: 70, verticalOffset: 10),
-                        const SizedBox(width: 6),
-                        // 2/3 position (Center, elevated slightly higher)
-                        _buildStarSlot(index: 1, size: 74, verticalOffset: -12),
-                        const SizedBox(width: 6),
-                        // 3/3 position (Right, matching left level)
-                        _buildStarSlot(index: 2, size: 70, verticalOffset: 10),
+                        // Left star (1/3)
+                        _buildStarSlot(
+                          index: 0,
+                          assetPath: 'assets/icon/Stars16x.png',
+                          size: 102,
+                          horizontalOffset: 14,
+                          verticalOffset: 10,
+                        ),
+                        const SizedBox(width: 2),
+                        // Middle star (2/3) — smaller & slightly higher
+                        _buildStarSlot(
+                          index: 1,
+                          assetPath: 'assets/icon/StarsMiddle16x.png',
+                          size: 118,
+                          horizontalOffset: 0,
+                          verticalOffset: -24,
+                        ),
+                        const SizedBox(width: 2),
+                        // Right star (3/3)
+                        _buildStarSlot(
+                          index: 2,
+                          assetPath: 'assets/icon/Stars16x.png',
+                          size: 102,
+                          horizontalOffset: -14,
+                          verticalOffset: 10,
+                        ),
                       ],
                     ),
                   const SizedBox(height: 36),

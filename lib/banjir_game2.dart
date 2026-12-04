@@ -18,6 +18,11 @@ class BanjirGame2Page extends StatefulWidget {
 }
 
 class _BanjirGame2PageState extends State<BanjirGame2Page> {
+  static const int _currentQuestionStep = 2;
+  static const int _totalQuestions = 5;
+  static const Color _asanaBlue = Color(0xFF146399);
+  static const Color _optionCyan = Color(0xFFB0F9FD);
+
   late int _health;
   bool _isFinished = false;
 
@@ -106,223 +111,347 @@ class _BanjirGame2PageState extends State<BanjirGame2Page> {
     }
   }
 
+  Widget _buildStepProgressBar() {
+    final double beginProgress = (_currentQuestionStep - 1)
+        .clamp(0, _totalQuestions)
+        .toDouble();
+    final double endProgress = _currentQuestionStep.toDouble();
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: beginProgress, end: endProgress),
+      duration: const Duration(milliseconds: 1350),
+      curve: Curves.easeInOutCubic,
+      builder: (context, animatedStep, _) {
+        final double fillFraction =
+            ((animatedStep - 1.0) / (_totalQuestions - 1)).clamp(0.0, 1.0);
+
+        return SizedBox(
+          height: 30,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(
+                left: 14,
+                right: 14,
+                child: Container(
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.75),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 14,
+                right: 14,
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: fillFraction,
+                  child: Container(
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFADA32),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(_totalQuestions, (index) {
+                  final int stepNumber = index + 1;
+                  final bool isCurrent = stepNumber == _currentQuestionStep;
+                  final bool isReached = animatedStep >= stepNumber - 0.08;
+
+                  final Color circleColor = isReached
+                      ? const Color(0xFFFADA32)
+                      : const Color(0xFFD8E4EC);
+
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: circleColor,
+                      shape: BoxShape.circle,
+                      boxShadow: isCurrent && isReached
+                          ? const [
+                              BoxShadow(
+                                color: Colors.black26,
+                                blurRadius: 4,
+                                offset: Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Text(
+                      '$stepNumber',
+                      style: TextStyle(
+                        fontFamily: 'Titan One',
+                        fontSize: 13,
+                        height: 1.0,
+                        color: isReached ? _asanaBlue : Colors.white,
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildOptionPill({
+    required int index,
+    required String text,
+    bool isDragging = false,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      decoration: BoxDecoration(
+        color: _optionCyan,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDragging ? 0.28 : 0.16),
+            blurRadius: isDragging ? 10 : 6,
+            offset: Offset(0, isDragging ? 5 : 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              '${index + 1}.',
+              style: const TextStyle(
+                fontFamily: 'Titan One',
+                fontSize: 15,
+                height: 1.0,
+                color: _asanaBlue,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontFamily: 'Titan One',
+                fontSize: 13.5,
+                color: _asanaBlue,
+                height: 1.2,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Icon(Icons.drag_indicator_rounded, color: _asanaBlue, size: 20),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isFinished) {
       return Scaffold(
-        body: Container(
-          width: double.infinity,
-          height: double.infinity,
-          decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage('assets/Background_Sub.png'),
-              fit: BoxFit.fill,
-            ),
-          ),
-          child: const Align(
-            alignment: Alignment(0.0, -0.14),
-            child: Text(
-              'GOOD\nJOB!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Titan One',
-                fontSize: 52,
-                height: 1.15,
-                color: Colors.white,
-              ),
-            ),
-          ),
+        body: SizedBox.expand(
+          child: SvgPicture.asset('assets/Pintar.svg', fit: BoxFit.fill),
         ),
       );
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF1E88E5),
+      backgroundColor: const Color(0xFFB0F9FD),
       body: Stack(
         children: [
           SafeArea(
+            bottom: false,
             child: Column(
               children: [
+                // Top Header Bar
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 14,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFB0F9FD),
-                    borderRadius: BorderRadius.vertical(
-                      bottom: Radius.circular(28),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black26,
-                        blurRadius: 8,
-                        offset: Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  padding: const EdgeInsets.fromLTRB(22, 14, 22, 16),
+                  decoration: const BoxDecoration(color: Color(0xFFB0F9FD)),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'Soal – 2',
-                        style: TextStyle(
-                          fontFamily: 'Titan One',
-                          fontSize: 28,
-                          color: Color(0xFF1E88E5),
-                        ),
-                      ),
                       Row(
-                        children: List.generate(
-                          _health,
-                          (index) => Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: Image.asset(
-                              'assets/Health.png',
-                              width: 32,
-                              height: 32,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Banjir',
+                            style: TextStyle(
+                              fontFamily: 'Titan One',
+                              fontSize: 30,
+                              color: Color(0xFF1E88E5),
                             ),
                           ),
-                        ),
+                          Row(
+                            children: List.generate(
+                              _health,
+                              (index) => Padding(
+                                padding: const EdgeInsets.only(left: 6),
+                                child: Image.asset(
+                                  'assets/Health.png',
+                                  width: 30,
+                                  height: 30,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
+                      const SizedBox(height: 10),
+                      _buildStepProgressBar(),
                     ],
                   ),
                 ),
+
+                // Main Blue Rounded Sheet
                 Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 20,
+                  child: Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF209CFF),
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(36),
+                      ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Susun urutan tindakan yang benar saat air mulai masuk ke rumah!',
-                          style: TextStyle(
-                            fontFamily: 'Titan One',
-                            fontSize: 20,
-                            color: Colors.white,
-                            height: 1.3,
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        Expanded(
-                          child: ReorderableListView.builder(
-                            itemCount: _actions.length,
-                            onReorder: (oldIndex, newIndex) {
-                              setState(() {
-                                if (newIndex > oldIndex) newIndex -= 1;
-                                final item = _actions.removeAt(oldIndex);
-                                _actions.insert(newIndex, item);
-                              });
-                            },
-                            itemBuilder: (context, index) {
-                              return Container(
-                                key: ValueKey(_actions[index]),
-                                margin: const EdgeInsets.only(bottom: 16),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 14,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFB0F9FD),
-                                  borderRadius: BorderRadius.circular(24),
-                                  border: Border.all(
-                                    color: Colors.white,
-                                    width: 3,
-                                  ),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Colors.black26,
-                                      blurRadius: 6,
-                                      offset: Offset(0, 3),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 14,
-                                      backgroundColor: Colors.white,
-                                      child: Text(
-                                        '${index + 1}.',
-                                        style: const TextStyle(
-                                          fontFamily: 'Titan One',
-                                          fontSize: 14,
-                                          color: Colors.black,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        _actions[index],
-                                        style: const TextStyle(
-                                          fontFamily: 'Titan One',
-                                          fontSize: 13,
-                                          color: Colors.black,
-                                          height: 1.2,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                        Row(
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(22, 26, 22, 18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => PauseGamePage(
-                                      userLevel: widget.userLevel,
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: SvgPicture.asset(
-                                'assets/icon/svg/HomeOn.svg',
-                                width: 56,
-                                height: 56,
+                            const Text(
+                              'Susun urutan tindakan yang benar saat air mulai masuk ke rumah!',
+                              style: TextStyle(
+                                fontFamily: 'Titan One',
+                                fontSize: 22,
+                                color: Colors.white,
+                                height: 1.25,
                               ),
                             ),
-                            const SizedBox(width: 14),
+                            const SizedBox(height: 24),
+
+                            // Borderless full-surface draggable option pills
                             Expanded(
-                              child: SizedBox(
-                                height: 56,
-                                child: ElevatedButton(
-                                  onPressed: _submitAnswer,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFFFADA32),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(28),
-                                      side: const BorderSide(
-                                        color: Colors.white,
-                                        width: 3.5,
+                              child: ReorderableListView.builder(
+                                buildDefaultDragHandles: false,
+                                itemCount: _actions.length,
+                                proxyDecorator: (child, index, animation) {
+                                  return Material(
+                                    color: Colors.transparent,
+                                    elevation: 0,
+                                    child: ScaleTransition(
+                                      scale: Tween<double>(
+                                        begin: 1.0,
+                                        end: 1.03,
+                                      ).animate(animation),
+                                      child: _buildOptionPill(
+                                        index: index,
+                                        text: _actions[index],
+                                        isDragging: true,
                                       ),
                                     ),
-                                    elevation: 4,
+                                  );
+                                },
+                                onReorder: (oldIndex, newIndex) {
+                                  setState(() {
+                                    if (newIndex > oldIndex) newIndex -= 1;
+                                    final item = _actions.removeAt(oldIndex);
+                                    _actions.insert(newIndex, item);
+                                  });
+                                },
+                                itemBuilder: (context, index) {
+                                  final String actionText = _actions[index];
+                                  return Padding(
+                                    key: ValueKey(actionText),
+                                    padding: const EdgeInsets.only(bottom: 18),
+                                    child: ReorderableDragStartListener(
+                                      index: index,
+                                      child: _buildOptionPill(
+                                        index: index,
+                                        text: actionText,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+
+                            const SizedBox(height: 12),
+
+                            // Bottom Home Icon + Selesai Button
+                            Row(
+                              children: [
+                                GestureDetector(
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => PauseGamePage(
+                                          userLevel: widget.userLevel,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  child: SvgPicture.asset(
+                                    'assets/icon/svg/HomeOn.svg',
+                                    width: 56,
+                                    height: 56,
                                   ),
-                                  child: const Text(
-                                    'Selesai',
-                                    style: TextStyle(
-                                      fontFamily: 'Titan One',
-                                      fontSize: 22,
-                                      color: Colors.black,
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: SizedBox(
+                                    height: 56,
+                                    child: ElevatedButton(
+                                      onPressed: _submitAnswer,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(
+                                          0xFFFADA32,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            28,
+                                          ),
+                                          side: const BorderSide(
+                                            color: Colors.white,
+                                            width: 3.5,
+                                          ),
+                                        ),
+                                        elevation: 4,
+                                      ),
+                                      child: const Text(
+                                        'Selesai',
+                                        style: TextStyle(
+                                          fontFamily: 'Titan One',
+                                          fontSize: 22,
+                                          color: _asanaBlue,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
+                              ],
                             ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -330,7 +459,6 @@ class _BanjirGame2PageState extends State<BanjirGame2Page> {
             ),
           ),
 
-          // Centered "Kurang Tepat" badge with opacity fade transition
           Center(
             child: IgnorePointer(
               ignoring: !_showWrongIndicator,

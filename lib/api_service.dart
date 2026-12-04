@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 
 class ApiService {
   // Replace with your laptop's current IPv4 address from ipconfig
-  static const String baseUrl = 'http://192.168.1.2/backend_akun_asana';
+  static const String baseUrl = 'http://192.168.1.8/backend_akun_asana';
 
   static Future<dynamic> login({
     required String nama,
@@ -25,11 +25,17 @@ class ApiService {
     required String nama,
     required String email,
     required String password,
+    required String gender,
   }) async {
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/register.php'),
-        body: {'nama': nama, 'email': email, 'password': password},
+        body: {
+          'nama': nama,
+          'email': email,
+          'password': password,
+          'gender': gender,
+        },
       );
       return jsonDecode(response.body);
     } catch (e) {
@@ -41,15 +47,21 @@ class ApiService {
     required String nama,
     required int userLevel,
     required int totalStars,
+    String? gender,
   }) async {
     try {
+      final Map<String, String> body = {
+        'nama': nama,
+        'user_level': userLevel.toString(),
+        'total_stars': totalStars.toString(),
+      };
+      if (gender != null && gender.isNotEmpty) {
+        body['gender'] = gender;
+      }
+
       final response = await http.post(
         Uri.parse('$baseUrl/update_progress.php'),
-        body: {
-          'nama': nama,
-          'user_level': userLevel.toString(),
-          'total_stars': totalStars.toString(),
-        },
+        body: body,
       );
       return jsonDecode(response.body);
     } catch (e) {

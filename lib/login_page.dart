@@ -29,6 +29,7 @@ class _LoginPageState extends State<LoginPage> {
     await prefs.setString('logged_user_name', 'Asana');
     await prefs.setInt('logged_user_level', 1);
     await prefs.setInt('total_stars', 0);
+    await prefs.remove('logged_user_gender');
 
     if (!mounted) return;
 
@@ -70,6 +71,9 @@ class _LoginPageState extends State<LoginPage> {
     if (result['status'] == 'success') {
       final userData = result['user'];
       final String verifiedUserName = userData['nama'] ?? enteredName;
+      final String userGender = (userData['gender'] ?? userData['Gender'] ?? '')
+          .toString()
+          .trim();
 
       // Safely check both 'user_level' and 'level' keys to prevent resetting to 1
       final int userLevel =
@@ -86,12 +90,20 @@ class _LoginPageState extends State<LoginPage> {
       await prefs.setString('logged_user_name', verifiedUserName);
       await prefs.setInt('logged_user_level', userLevel);
       await prefs.setInt('total_stars', totalStars);
+      if (userGender.isNotEmpty) {
+        await prefs.setString('logged_user_gender', userGender);
+      } else {
+        await prefs.remove('logged_user_gender');
+      }
 
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) =>
-              MainWrapper(userName: verifiedUserName, userLevel: userLevel),
+          builder: (context) => MainWrapper(
+            userName: verifiedUserName,
+            userLevel: userLevel,
+            userGender: userGender.isNotEmpty ? userGender : null,
+          ),
         ),
       );
     } else {

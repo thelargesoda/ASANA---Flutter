@@ -14,19 +14,33 @@ class RegisterPage extends StatefulWidget {
 enum RegisterStatus { idle, loading, success }
 
 class _RegisterPageState extends State<RegisterPage> {
+  static const String _manPngAsset = 'assets/Man.png';
+  static const String _womanPngAsset = 'assets/Woman.png';
+
   final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _usernameController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _namaController = TextEditingController();
+  final TextEditingController _kataSandiController = TextEditingController();
 
   RegisterStatus _status = RegisterStatus.idle;
+  String? _selectedGender; // 'Laki-laki' or 'Perempuan'
+
+  void _handleBack() {
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginPage()),
+      );
+    }
+  }
 
   void _handleRegister() async {
     final String email = _emailController.text.trim();
-    final String username = _usernameController.text.trim();
-    final String password = _passwordController.text.trim();
+    final String nama = _namaController.text.trim();
+    final String kataSandi = _kataSandiController.text.trim();
 
-    // 1. Mandatory field check
-    if (email.isEmpty || username.isEmpty || password.isEmpty) {
+    if (email.isEmpty || nama.isEmpty || kataSandi.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Semua kolom wajib diisi dan tidak boleh kosong!'),
@@ -35,7 +49,15 @@ class _RegisterPageState extends State<RegisterPage> {
       return;
     }
 
-    // 2. Email format validation check
+    if (_selectedGender == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Silakan pilih ikon Laki-laki atau Perempuan dulu!'),
+        ),
+      );
+      return;
+    }
+
     final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
     if (!emailRegex.hasMatch(email)) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -50,11 +72,11 @@ class _RegisterPageState extends State<RegisterPage> {
       _status = RegisterStatus.loading;
     });
 
-    // 3. Call backend API to save to MySQL database
     final result = await ApiService.register(
-      nama: username,
+      nama: nama,
       email: email,
-      password: password,
+      password: kataSandi,
+      gender: _selectedGender!,
     );
 
     if (!mounted) return;
@@ -90,101 +112,129 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   void dispose() {
     _emailController.dispose();
-    _usernameController.dispose();
-    _passwordController.dispose();
+    _namaController.dispose();
+    _kataSandiController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final double bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: Container(
         width: double.infinity,
         height: double.infinity,
         decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/Main_Background2.png'),
-            fit: BoxFit.cover,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF1AA8FF), Color(0xFF2897FF)],
           ),
         ),
         child: SafeArea(
           bottom: false,
           child: Stack(
             children: [
-              // TOP LEFT BACK BUTTON (<)
+              // Decorative soft clouds matching the reference
               Positioned(
-                top: 10,
-                left: 20,
-                child: GestureDetector(
-                  onTap: () => Navigator.pop(context),
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFB0F9FD),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 3),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Colors.black26,
-                          blurRadius: 6,
-                          offset: Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: Colors.black,
-                      size: 22,
-                    ),
-                  ),
-                ),
+                top: 48,
+                left: -28,
+                child: _buildDecorativeCloud(width: 120, height: 64),
+              ),
+              Positioned(
+                top: 390,
+                right: -24,
+                child: _buildDecorativeCloud(width: 110, height: 58),
+              ),
+              Positioned(
+                bottom: 145,
+                left: -18,
+                child: _buildDecorativeCloud(width: 135, height: 70),
               ),
 
-              // MAIN CONTENT
+              // Main content
               Column(
                 children: [
-                  const Spacer(),
-
-                  // Register Card Box
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 28.0),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 32,
-                        vertical: 32,
+                  Expanded(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        26,
+                        24,
+                        26,
+                        20 + bottomInset,
                       ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFB0F9FD),
-                        borderRadius: BorderRadius.circular(32),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
-                            blurRadius: 14,
-                            offset: const Offset(0, 10),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const SizedBox(height: 56),
+
+                          // Title: Daftar
+                          const Text(
+                            'Daftar',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Titan One',
+                              fontSize: 44,
+                              color: Color(0xFFFADA32),
+                              shadows: [
+                                Shadow(
+                                  color: Colors.black26,
+                                  blurRadius: 6,
+                                  offset: Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          // Same 18px gap between title and card as LoginPage
+                          const SizedBox(height: 18),
+
+                          // Center card box
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFBDF7FF),
+                              borderRadius: BorderRadius.circular(36),
+                              border: Border.all(
+                                color: const Color(0xFF3498DB),
+                                width: 2.5,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.25),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 8),
+                                ),
+                              ],
+                            ),
+                            child: _buildCardContent(),
                           ),
                         ],
                       ),
-                      child: _buildCardContent(),
                     ),
                   ),
 
-                  const Spacer(),
-
-                  // Bottom Container with "Buat Akun" Button
+                  // Bottom dock with Lanjut button
                   if (_status == RegisterStatus.idle)
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 28,
-                        vertical: 24,
-                      ),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFB0F9FD),
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(32),
+                      padding: const EdgeInsets.fromLTRB(26, 20, 26, 20),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFBDF7FF),
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(36),
                         ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.2),
+                            blurRadius: 10,
+                            offset: const Offset(0, -4),
+                          ),
+                        ],
                       ),
                       child: SafeArea(
                         top: false,
@@ -195,21 +245,22 @@ class _RegisterPageState extends State<RegisterPage> {
                             onPressed: _handleRegister,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFFFADA32),
-                              elevation: 0,
+                              elevation: 3,
+                              shadowColor: Colors.black26,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(30),
                                 side: const BorderSide(
                                   color: Colors.white,
-                                  width: 4,
+                                  width: 3.5,
                                 ),
                               ),
                             ),
                             child: const Text(
-                              'Buat Akun',
+                              'Lanjut',
                               style: TextStyle(
                                 fontFamily: 'Titan One',
-                                fontSize: 26,
-                                color: Colors.black,
+                                fontSize: 28,
+                                color: Color(0xFF146399),
                               ),
                             ),
                           ),
@@ -218,8 +269,55 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                 ],
               ),
+
+              // Top-left back button placed on top of the Stack so taps aren't blocked
+              Positioned(
+                top: 10,
+                left: 16,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _handleBack,
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFBDF7FF),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2.5),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black26,
+                          blurRadius: 6,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      color: Color(0xFF146399),
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDecorativeCloud({
+    required double width,
+    required double height,
+  }) {
+    return IgnorePointer(
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.22),
+          borderRadius: BorderRadius.circular(999),
         ),
       ),
     );
@@ -228,7 +326,7 @@ class _RegisterPageState extends State<RegisterPage> {
   Widget _buildCardContent() {
     if (_status == RegisterStatus.loading) {
       return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 36.0),
+        padding: EdgeInsets.symmetric(vertical: 42.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -240,13 +338,13 @@ class _RegisterPageState extends State<RegisterPage> {
                 strokeWidth: 5,
               ),
             ),
-            SizedBox(height: 24),
+            SizedBox(height: 20),
             Text(
               'Membuat Akun...',
               style: TextStyle(
                 fontFamily: 'Titan One',
                 fontSize: 20,
-                color: Color(0xFF1E88E5),
+                color: Color(0xFF146399),
               ),
             ),
           ],
@@ -256,7 +354,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
     if (_status == RegisterStatus.success) {
       return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 36.0),
+        padding: EdgeInsets.symmetric(vertical: 42.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -272,7 +370,7 @@ class _RegisterPageState extends State<RegisterPage> {
               style: TextStyle(
                 fontFamily: 'Titan One',
                 fontSize: 22,
-                color: Colors.black,
+                color: Color(0xFF146399),
               ),
             ),
           ],
@@ -283,45 +381,47 @@ class _RegisterPageState extends State<RegisterPage> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
-          'Register',
-          style: TextStyle(
-            fontFamily: 'Titan One',
-            fontSize: 32,
-            color: Color(0xFF1E88E5),
-          ),
-        ),
-        const SizedBox(height: 24),
-
-        // Email Input Field (Strictly Email Type)
-        _buildTextField(
+        _buildInputField(
           controller: _emailController,
           hintText: 'Email',
           keyboardType: TextInputType.emailAddress,
         ),
-
-        const SizedBox(height: 16),
-
-        // Username Input Field (Strictly Max 8 Characters)
-        _buildTextField(
-          controller: _usernameController,
-          hintText: 'Username',
+        const SizedBox(height: 14),
+        _buildInputField(
+          controller: _namaController,
+          hintText: 'Nama',
           maxLength: 8,
         ),
-
-        const SizedBox(height: 16),
-
-        // Password Input Field (No length limit)
-        _buildTextField(
-          controller: _passwordController,
-          hintText: 'Password',
+        const SizedBox(height: 14),
+        _buildInputField(
+          controller: _kataSandiController,
+          hintText: 'Kata Sandi',
           obscureText: true,
+        ),
+        const SizedBox(height: 22),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _buildGenderButton(
+              genderValue: 'Laki-laki',
+              pngAsset: _manPngAsset,
+              selectedFillColor: const Color(0xFF67C8FF),
+              fallbackIcon: Icons.face_rounded,
+            ),
+            const SizedBox(width: 24),
+            _buildGenderButton(
+              genderValue: 'Perempuan',
+              pngAsset: _womanPngAsset,
+              selectedFillColor: const Color(0xFFD7F24A),
+              fallbackIcon: Icons.face_3_rounded,
+            ),
+          ],
         ),
       ],
     );
   }
 
-  Widget _buildTextField({
+  Widget _buildInputField({
     required TextEditingController controller,
     required String hintText,
     TextInputType keyboardType = TextInputType.text,
@@ -331,7 +431,10 @@ class _RegisterPageState extends State<RegisterPage> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: const [
+          BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2)),
+        ],
       ),
       child: TextField(
         controller: controller,
@@ -342,21 +445,72 @@ class _RegisterPageState extends State<RegisterPage> {
             : null,
         style: const TextStyle(
           fontFamily: 'Titan One',
-          fontSize: 18,
-          color: Colors.black,
+          fontSize: 17,
+          color: Color(0xFF1A1A1A),
         ),
         decoration: InputDecoration(
           hintText: hintText,
           counterText: '',
           hintStyle: const TextStyle(
             fontFamily: 'Titan One',
-            fontSize: 18,
-            color: Color(0xFFA0A0A0),
+            fontSize: 17,
+            color: Color(0xFFAEAEAE),
           ),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 16,
+            horizontal: 22,
+            vertical: 15,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGenderButton({
+    required String genderValue,
+    required String pngAsset,
+    required Color selectedFillColor,
+    required IconData fallbackIcon,
+  }) {
+    final bool isSelected = _selectedGender == genderValue;
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedGender = genderValue;
+        });
+      },
+      child: AnimatedScale(
+        scale: isSelected ? 1.08 : 1.0,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutBack,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          width: 68,
+          height: 68,
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: isSelected ? selectedFillColor : Colors.white,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: isSelected ? Colors.white : const Color(0xFF90CAF9),
+              width: isSelected ? 3.5 : 2.0,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isSelected ? 0.24 : 0.12),
+                blurRadius: isSelected ? 8 : 4,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Image.asset(
+            pngAsset,
+            key: ValueKey('$genderValue-$isSelected'),
+            fit: BoxFit.contain,
+            errorBuilder: (context, error, stackTrace) =>
+                Icon(fallbackIcon, size: 36, color: const Color(0xFF146399)),
           ),
         ),
       ),

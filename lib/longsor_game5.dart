@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'pause_game.dart';
 import 'scoring_page.dart';
@@ -20,8 +21,17 @@ class LongsorGame5Page extends StatefulWidget {
 }
 
 class _LongsorGame5PageState extends State<LongsorGame5Page> {
+  static const int _currentQuestionStep = 5;
+  static const int _totalQuestions = 5;
+  static const Color _asanaBlue = Color(0xFF146399);
+  static const Color _optionCyan = Color(0xFFB0F9FD);
+
   late int _health;
   bool _isFinished = false;
+
+  bool _showWrongIndicator = false;
+  int _wrongAttemptToken = 0;
+  Timer? _wrongIndicatorTimer;
 
   @override
   void initState() {
@@ -29,9 +39,36 @@ class _LongsorGame5PageState extends State<LongsorGame5Page> {
     _health = widget.health;
   }
 
+  @override
+  void dispose() {
+    _wrongIndicatorTimer?.cancel();
+    super.dispose();
+  }
+
+  void _triggerWrongIndicator() {
+    _wrongIndicatorTimer?.cancel();
+    final currentToken = ++_wrongAttemptToken;
+
+    setState(() {
+      _showWrongIndicator = true;
+    });
+
+    _wrongIndicatorTimer = Timer(const Duration(milliseconds: 1100), () {
+      if (mounted && _wrongAttemptToken == currentToken) {
+        setState(() {
+          _showWrongIndicator = false;
+        });
+      }
+    });
+  }
+
   void _handleChoice(bool isCorrect) {
+    if (_isFinished) return;
+
     if (isCorrect) {
+      _wrongIndicatorTimer?.cancel();
       setState(() {
+        _showWrongIndicator = false;
         _isFinished = true;
       });
 
@@ -66,179 +103,276 @@ class _LongsorGame5PageState extends State<LongsorGame5Page> {
           ),
         );
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Pilihan kurang tepat! Coba lagi.',
-              style: TextStyle(fontFamily: 'Titan One'),
-            ),
-            duration: Duration(milliseconds: 1000),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
+        _triggerWrongIndicator();
       }
     }
+  }
+
+  Widget _buildStepProgressBar() {
+    final double beginProgress = (_currentQuestionStep - 1)
+        .clamp(0, _totalQuestions)
+        .toDouble();
+    final double endProgress = _currentQuestionStep.toDouble();
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: beginProgress, end: endProgress),
+      duration: const Duration(milliseconds: 1350),
+      curve: Curves.easeInOutCubic,
+      builder: (context, animatedStep, _) {
+        final double fillFraction =
+            ((animatedStep - 1.0) / (_totalQuestions - 1)).clamp(0.0, 1.0);
+
+        return SizedBox(
+          height: 30,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(
+                left: 14,
+                right: 14,
+                child: Container(
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.75),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 14,
+                right: 14,
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: fillFraction,
+                  child: Container(
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFADA32),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(_totalQuestions, (index) {
+                  final int stepNumber = index + 1;
+                  final bool isCurrent = stepNumber == _currentQuestionStep;
+                  final bool isReached = animatedStep >= stepNumber - 0.08;
+
+                  final Color circleColor = isReached
+                      ? const Color(0xFFFADA32)
+                      : const Color(0xFFD8E4EC);
+
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: circleColor,
+                      shape: BoxShape.circle,
+                      boxShadow: isCurrent && isReached
+                          ? const [
+                              BoxShadow(
+                                color: Colors.black26,
+                                blurRadius: 4,
+                                offset: Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Text(
+                      '$stepNumber',
+                      style: TextStyle(
+                        fontFamily: 'Titan One',
+                        fontSize: 13,
+                        height: 1.0,
+                        color: isReached ? _asanaBlue : Colors.white,
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     if (_isFinished) {
       return Scaffold(
-        body: Container(
-          width: double.infinity,
-          height: double.infinity,
-          decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage('assets/Background_Sub.png'),
-              fit: BoxFit.fill, // Prevents cropping the top-right cloud & preserves exact layout
-            ),
-          ),
-          child: const Align(
-            alignment: Alignment(
-              0.0,
-              -0.14,
-            ), // Matches the exact vertical placement in the mockup
-            child: Text(
-              'GOOD\nJOB!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Titan One',
-                fontSize: 52,
-                height: 1.15,
-                color: Colors.white,
-              ),
-            ),
-          ),
+        body: SizedBox.expand(
+          child: SvgPicture.asset('assets/Pintar.svg', fit: BoxFit.fill),
         ),
       );
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF1E88E5),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-              decoration: const BoxDecoration(
-                color: Color(0xFFB0F9FD),
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(28),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black26,
-                    blurRadius: 8,
-                    offset: Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Soal – 5',
-                    style: TextStyle(
-                      fontFamily: 'Titan One',
-                      fontSize: 28,
-                      color: Color(0xFF1E88E5),
-                    ),
-                  ),
-                  Row(
-                    children: List.generate(
-                      _health,
-                      (index) => Padding(
-                        padding: const EdgeInsets.only(left: 6),
-                        child: Image.asset(
-                          'assets/Health.png',
-                          width: 32,
-                          height: 32,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Icon(
-                                Icons.favorite,
-                                color: Colors.red,
-                                size: 30,
-                              ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Rumahmu berada di bawah tebing dan hujan tidak berhenti. Apa yang harus segera dilakukan bersama keluarga?',
-                      style: TextStyle(
-                        fontFamily: 'Titan One',
-                        fontSize: 15,
-                        color: Colors.white,
-                        height: 1.3,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    _buildOptionCard(
-                      'A',
-                      'Tidur nyenyak di kamar lantai atas.',
-                      false,
-                    ),
-                    const SizedBox(height: 12),
-                    _buildOptionCard(
-                      'B',
-                      'Segera mengungsi ke tempat yang lebih aman',
-                      true,
-                    ),
-                    const SizedBox(height: 12),
-                    _buildOptionCard(
-                      'C',
-                      'Menunggu sampai tanah mulai masuk ke dalam rumah.',
-                      false,
-                    ),
-                    const Spacer(),
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                PauseGamePage(userLevel: widget.userLevel),
+      backgroundColor: const Color(0xFFB0F9FD),
+      body: Stack(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(22, 14, 22, 16),
+                  decoration: const BoxDecoration(color: Color(0xFFB0F9FD)),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Longsor',
+                            style: TextStyle(
+                              fontFamily: 'Titan One',
+                              fontSize: 30,
+                              color: Color(0xFF1E88E5),
+                            ),
                           ),
-                        );
-                      },
-                      child: Container(
-                        width: 54,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFADA32),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white, width: 3),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Colors.black26,
-                              blurRadius: 6,
-                              offset: Offset(0, 3),
+                          Row(
+                            children: List.generate(
+                              _health,
+                              (index) => Padding(
+                                padding: const EdgeInsets.only(left: 6),
+                                child: Image.asset(
+                                  'assets/Health.png',
+                                  width: 30,
+                                  height: 30,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(
+                                        Icons.favorite,
+                                        color: Colors.red,
+                                        size: 30,
+                                      ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      _buildStepProgressBar(),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF209CFF),
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(36),
+                      ),
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(22, 26, 22, 18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Rumahmu berada di bawah tebing dan hujan tidak berhenti. Apa yang harus segera dilakukan bersama keluarga?',
+                              style: TextStyle(
+                                fontFamily: 'Titan One',
+                                fontSize: 18,
+                                color: Colors.white,
+                                height: 1.25,
+                              ),
+                            ),
+                            const SizedBox(height: 28),
+                            _buildOptionCard(
+                              'A',
+                              'Tidur nyenyak di kamar lantai atas.',
+                              false,
+                            ),
+                            const SizedBox(height: 16),
+                            _buildOptionCard(
+                              'B',
+                              'Segera mengungsi ke tempat yang lebih aman',
+                              true,
+                            ),
+                            const SizedBox(height: 16),
+                            _buildOptionCard(
+                              'C',
+                              'Menunggu sampai tanah mulai masuk ke dalam rumah.',
+                              false,
+                            ),
+                            const Spacer(),
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => PauseGamePage(
+                                      userLevel: widget.userLevel,
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: SvgPicture.asset(
+                                'assets/icon/svg/HomeOn.svg',
+                                width: 56,
+                                height: 56,
+                              ),
                             ),
                           ],
                         ),
-                        child: const Icon(
-                          Icons.format_list_bulleted_rounded,
-                          color: Colors.white,
-                          size: 32,
-                        ),
                       ),
                     ),
-                  ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          Center(
+            child: IgnorePointer(
+              ignoring: !_showWrongIndicator,
+              child: AnimatedOpacity(
+                opacity: _showWrongIndicator ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeInOut,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 36,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF43B57),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: Colors.white, width: 4),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Colors.black38,
+                        blurRadius: 10,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Text(
+                    'Kurang Tepat',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Titan One',
+                      fontSize: 26,
+                      color: Colors.black,
+                      height: 1.1,
+                    ),
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -250,9 +384,8 @@ class _LongsorGame5PageState extends State<LongsorGame5Page> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFFB0F9FD),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.white, width: 3),
+          color: _optionCyan,
+          borderRadius: BorderRadius.circular(999),
           boxShadow: const [
             BoxShadow(
               color: Colors.black26,
@@ -264,14 +397,14 @@ class _LongsorGame5PageState extends State<LongsorGame5Page> {
         child: Row(
           children: [
             CircleAvatar(
-              radius: 16,
+              radius: 17,
               backgroundColor: Colors.white,
               child: Text(
                 letter,
                 style: const TextStyle(
                   fontFamily: 'Titan One',
                   fontSize: 16,
-                  color: Colors.black,
+                  color: _asanaBlue,
                 ),
               ),
             ),
@@ -281,8 +414,9 @@ class _LongsorGame5PageState extends State<LongsorGame5Page> {
                 text,
                 style: const TextStyle(
                   fontFamily: 'Titan One',
-                  fontSize: 12,
-                  color: Colors.black,
+                  fontSize: 13.5,
+                  color: _asanaBlue,
+                  height: 1.25,
                 ),
               ),
             ),

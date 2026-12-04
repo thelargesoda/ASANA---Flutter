@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
@@ -52,6 +53,18 @@ class _ChatEntry {
   }
 }
 
+class _BumaQuizLine {
+  final String fullText;
+  final List<String> boldPhrases;
+  final bool showContinuePrompt;
+
+  const _BumaQuizLine({
+    required this.fullText,
+    this.boldPhrases = const [],
+    this.showContinuePrompt = true,
+  });
+}
+
 class GempaMateriPage extends StatefulWidget {
   final int userLevel;
   final String userName;
@@ -67,20 +80,68 @@ class GempaMateriPage extends StatefulWidget {
 }
 
 class _GempaMateriPageState extends State<GempaMateriPage>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   static const String _idleAsset = 'assets/MascotFaceAnimIdle.gif';
   static const String _speakAsset = 'assets/MascotFaceAnimSpeak.gif';
+  static const String _bumaSheetAsset = 'assets/MascotChat.png';
   static const String _homeSvgAsset = 'assets/icon/svg/HomeOn.svg';
   static const String _bottomContainerAsset =
       'assets/ButtonContainerMateri.png';
+  static const String _chatBubbleSfxAsset = 'Audio/Chatbubble.mp3';
+
+  static const int _totalQuizQuestions = 5;
+  static const int _unlockDelaySeconds = 5;
 
   late final YoutubePlayerController _controller;
   late final AnimationController _optionsAnimController;
   late final Animation<Offset> _optionsSlideAnim;
   late final Animation<double> _optionsFadeAnim;
+  late final AudioPlayer _chatSfxPlayer;
+
+  // Slide-up Buma quiz sheet controllers & state
+  late final AnimationController _quizSheetController;
+  late final Animation<Offset> _quizSheetSlideAnim;
+  bool _showQuizSheet = false;
+  int _quizLineIndex = 0;
+  int _quizTypedChars = 0;
+  Timer? _quizTypingTimer;
+
+  bool _hasFinalLineFinishedTyping = false;
+  bool _isMulaiUnlocked = false;
+  int _remainingUnlockSeconds = _unlockDelaySeconds;
+  Timer? _unlockTimer;
 
   final ScrollController _chatScrollController = ScrollController();
   Timer? _typingTimer;
+
+  static const List<_BumaQuizLine> _quizDialogues = [
+    _BumaQuizLine(
+      fullText:
+          'Untuk kuis ini, ada 5 Soal yang harus kamu jawab dengan benar!',
+      boldPhrases: ['5 Soal', 'benar!'],
+      showContinuePrompt: true,
+    ),
+    _BumaQuizLine(
+      fullText: 'Tenang aja, kuis nya tidak menggunakan waktu.',
+      boldPhrases: ['waktu'],
+      showContinuePrompt: true,
+    ),
+    _BumaQuizLine(
+      fullText: 'Buma berikan kesempatan 3 hati, otomatis berkurang 1 jika kamu salah menjawab.',
+      boldPhrases: ['3 hati'],
+      showContinuePrompt: true,
+    ),
+    _BumaQuizLine(
+      fullText: 'Bintang ditentukan sesuai hati yang tersisa, jika hati habis maka kamu dinyatakan Gagal!',
+      boldPhrases: ['Gagal!'],
+      showContinuePrompt: true,
+    ),
+    _BumaQuizLine(
+      fullText: 'Selamat mengerjakan, kamu pasti bisa!',
+      boldPhrases: ['Selamat mengerjakan, kamu pasti bisa!'],
+      showContinuePrompt: false,
+    ),
+  ];
 
   static const List<_MateriChatOption> _videoCheckOptions = [
     _MateriChatOption(
@@ -143,6 +204,8 @@ class _GempaMateriPageState extends State<GempaMateriPage>
   void initState() {
     super.initState();
 
+    _chatSfxPlayer = AudioPlayer();
+
     const String openingPrompt = 'Apakah kamu sudah menonton video?';
     _chatHistory = [
       const _ChatEntry(
@@ -169,6 +232,18 @@ class _GempaMateriPageState extends State<GempaMateriPage>
       curve: Curves.easeOut,
     );
 
+    _quizSheetController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 480),
+    );
+    _quizSheetSlideAnim =
+        Tween<Offset>(begin: const Offset(0, 1.05), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _quizSheetController,
+            curve: Curves.easeOutCubic,
+          ),
+        );
+
     _selectedOptionId = _videoCheckOptions.first.id;
 
     _controller = YoutubePlayerController.fromVideoId(
@@ -188,10 +263,23 @@ class _GempaMateriPageState extends State<GempaMateriPage>
   @override
   void dispose() {
     _typingTimer?.cancel();
+    _quizTypingTimer?.cancel();
+    _unlockTimer?.cancel();
     _optionsAnimController.dispose();
+    _quizSheetController.dispose();
     _chatScrollController.dispose();
+    _chatSfxPlayer.dispose();
     _controller.close();
     super.dispose();
+  }
+
+  Future<void> _playChatBubbleSfx() async {
+    try {
+      await _chatSfxPlayer.stop();
+      await _chatSfxPlayer.play(AssetSource(_chatBubbleSfxAsset));
+    } catch (_) {
+      // Ignore audio playback errors if audio device is unavailable
+    }
   }
 
   List<_MateriChatOption> get _currentOptions {
@@ -227,6 +315,11 @@ class _GempaMateriPageState extends State<GempaMateriPage>
       setState(() => _isMascotTyping = false);
       _optionsAnimController.forward();
       return;
+    }
+
+    if (_chatHistory[index].isMascot &&
+        _chatHistory[index].fullText.isNotEmpty) {
+      _playChatBubbleSfx();
     }
 
     final String fullText = _chatHistory[index].fullText;
@@ -295,7 +388,7 @@ class _GempaMateriPageState extends State<GempaMateriPage>
   }
 
   void _selectOption(_MateriChatOption option) {
-    if (_isMascotTyping) return;
+    if (_isMascotTyping || _showQuizSheet) return;
     if (option.markTopicUsed && _usedTopicIds.contains(option.id)) return;
 
     setState(() {
@@ -304,7 +397,7 @@ class _GempaMateriPageState extends State<GempaMateriPage>
   }
 
   void _sendSelectedOption() {
-    if (_isMascotTyping || _selectedOptionId == null) return;
+    if (_isMascotTyping || _showQuizSheet || _selectedOptionId == null) return;
 
     final _MateriChatOption? chosen = _currentOptions
         .cast<_MateriChatOption?>()
@@ -363,25 +456,414 @@ class _GempaMateriPageState extends State<GempaMateriPage>
     }
   }
 
-  void _openAturanCountdown() {
+  void _openQuizSlideUpSheet() {
     _controller.pauseVideo();
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        return _AturanCountdownDialog(
-          onStartQuiz: () {
-            Navigator.of(dialogContext).pop();
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) =>
-                    GempaGamePage(userLevel: widget.userLevel),
-              ),
-            );
-          },
+    _quizTypingTimer?.cancel();
+    _unlockTimer?.cancel();
+
+    setState(() {
+      _showQuizSheet = true;
+      _quizLineIndex = 0;
+      _quizTypedChars = 0;
+      _hasFinalLineFinishedTyping = false;
+      _isMulaiUnlocked = false;
+      _remainingUnlockSeconds = _unlockDelaySeconds;
+    });
+
+    _quizSheetController.forward(from: 0.0);
+    _startQuizLineTyping();
+  }
+
+  Future<void> _closeQuizSlideUpSheet() async {
+    _quizTypingTimer?.cancel();
+    _unlockTimer?.cancel();
+    await _quizSheetController.reverse();
+    if (mounted) {
+      setState(() {
+        _showQuizSheet = false;
+      });
+    }
+  }
+
+  void _onQuizLineFinishedTyping() {
+    final bool isLastLine = _quizLineIndex == _quizDialogues.length - 1;
+    if (!isLastLine || _hasFinalLineFinishedTyping || _isMulaiUnlocked) {
+      return;
+    }
+
+    _hasFinalLineFinishedTyping = true;
+    _unlockTimer?.cancel();
+
+    setState(() {
+      _remainingUnlockSeconds = _unlockDelaySeconds;
+    });
+
+    _unlockTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      if (_remainingUnlockSeconds > 1) {
+        setState(() {
+          _remainingUnlockSeconds--;
+        });
+      } else {
+        timer.cancel();
+        setState(() {
+          _remainingUnlockSeconds = 0;
+          _isMulaiUnlocked = true;
+        });
+      }
+    });
+  }
+
+  void _startQuizLineTyping() {
+    _quizTypingTimer?.cancel();
+    final String fullText = _quizDialogues[_quizLineIndex].fullText;
+    if (fullText.isNotEmpty) {
+      _playChatBubbleSfx();
+    }
+
+    setState(() {
+      _quizTypedChars = 0;
+    });
+
+    _quizTypingTimer = Timer.periodic(const Duration(milliseconds: 28), (
+      timer,
+    ) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      if (_quizTypedChars < fullText.length) {
+        setState(() {
+          _quizTypedChars++;
+        });
+        if (_quizTypedChars == fullText.length) {
+          timer.cancel();
+          _onQuizLineFinishedTyping();
+        }
+      } else {
+        timer.cancel();
+        _onQuizLineFinishedTyping();
+      }
+    });
+  }
+
+  void _onQuizBubbleTap() {
+    final String fullText = _quizDialogues[_quizLineIndex].fullText;
+    if (_quizTypedChars < fullText.length) {
+      _quizTypingTimer?.cancel();
+      setState(() {
+        _quizTypedChars = fullText.length;
+      });
+      _onQuizLineFinishedTyping();
+      return;
+    }
+
+    if (_quizLineIndex < _quizDialogues.length - 1) {
+      setState(() {
+        _quizLineIndex++;
+      });
+      _startQuizLineTyping();
+    }
+  }
+
+  Future<void> _startQuizGame() async {
+    if (!_isMulaiUnlocked) return;
+    _quizTypingTimer?.cancel();
+    _unlockTimer?.cancel();
+    await _quizSheetController.reverse();
+    if (!mounted) return;
+    setState(() {
+      _showQuizSheet = false;
+    });
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => GempaGamePage(userLevel: widget.userLevel),
+      ),
+    );
+  }
+
+  List<TextSpan> _buildHighlightedSpans(
+    String visibleText,
+    _BumaQuizLine line,
+  ) {
+    if (line.boldPhrases.isEmpty || visibleText.isEmpty) {
+      return [TextSpan(text: visibleText)];
+    }
+
+    final List<TextSpan> spans = [];
+    int cursor = 0;
+
+    while (cursor < visibleText.length) {
+      int earliestMatchStart = -1;
+      String? matchedPhrase;
+
+      for (final phrase in line.boldPhrases) {
+        final int idx = visibleText.indexOf(phrase, cursor);
+        if (idx != -1 &&
+            (earliestMatchStart == -1 || idx < earliestMatchStart)) {
+          earliestMatchStart = idx;
+          matchedPhrase = phrase;
+        }
+      }
+
+      if (earliestMatchStart == -1 || matchedPhrase == null) {
+        spans.add(TextSpan(text: visibleText.substring(cursor)));
+        break;
+      }
+
+      if (earliestMatchStart > cursor) {
+        spans.add(
+          TextSpan(text: visibleText.substring(cursor, earliestMatchStart)),
         );
-      },
+      }
+
+      spans.add(
+        TextSpan(
+          text: matchedPhrase,
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+      );
+      cursor = earliestMatchStart + matchedPhrase.length;
+    }
+
+    return spans;
+  }
+
+  Widget _buildBumaQuizSlideUpSheet() {
+    final _BumaQuizLine currentLine = _quizDialogues[_quizLineIndex];
+    final String visibleText = currentLine.fullText.substring(
+      0,
+      _quizTypedChars.clamp(0, currentLine.fullText.length),
+    );
+    final bool isTypingComplete =
+        _quizTypedChars >= currentLine.fullText.length;
+
+    const double textLeftFactor = 0.30;
+    const double textRightFactor = 0.13;
+    const double textTopFactor = 0.55;
+    const double textBottomFactor = 0.25;
+
+    const double bumaTopFactor = 0.47;
+    const double bumaRightFactor = 0.14;
+
+    return SlideTransition(
+      position: _quizSheetSlideAnim,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: FractionallySizedBox(
+          heightFactor: 0.46,
+          widthFactor: 1.0,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+            decoration: const BoxDecoration(
+              color: Color(0xFFBDF7FF),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black38,
+                  blurRadius: 16,
+                  offset: Offset(0, -4),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                Container(
+                  width: 44,
+                  height: 5,
+                  margin: const EdgeInsets.only(bottom: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1E88E5),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: _onQuizBubbleTap,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final double w = constraints.maxWidth;
+                        final double h = constraints.maxHeight;
+
+                        return Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              _bumaSheetAsset,
+                              fit: BoxFit.contain,
+                              alignment: Alignment.center,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  const Icon(
+                                    Icons.public_rounded,
+                                    color: Color(0xFF1E88E5),
+                                    size: 64,
+                                  ),
+                            ),
+                            Positioned(
+                              top: h * bumaTopFactor,
+                              right: w * bumaRightFactor,
+                              child: const Text(
+                                'Buma',
+                                style: TextStyle(
+                                  fontFamily: 'Titan One',
+                                  fontSize: 13,
+                                  color: Color(0xFF146399),
+                                  height: 1.0,
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              left: w * textLeftFactor,
+                              right: w * textRightFactor,
+                              top: h * textTopFactor,
+                              bottom: h * textBottomFactor,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Align(
+                                      alignment: Alignment.topLeft,
+                                      child: RichText(
+                                        overflow: TextOverflow.visible,
+                                        text: TextSpan(
+                                          style: const TextStyle(
+                                            fontFamily: 'Mona Sans',
+                                            fontSize: 12.5,
+                                            height: 1.28,
+                                            color: Color(0xFF1A1A1A),
+                                          ),
+                                          children: _buildHighlightedSpans(
+                                            visibleText,
+                                            currentLine,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  if (currentLine.showContinuePrompt)
+                                    Align(
+                                      alignment: Alignment.bottomRight,
+                                      child: Transform.translate(
+                                        offset: const Offset(
+                                          13,
+                                          0,
+                                        ), // + moves right, - moves left
+                                        child: AnimatedOpacity(
+                                          opacity: isTypingComplete
+                                              ? 1.0
+                                              : 0.45,
+                                          duration: const Duration(
+                                            milliseconds: 180,
+                                          ),
+                                          child: const Text(
+                                            'Klik untuk lanjut..',
+                                            style: TextStyle(
+                                              fontFamily: 'Mona Sans',
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: double.infinity,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      GestureDetector(
+                        onTap: _isMulaiUnlocked ? _startQuizGame : null,
+                        child: AnimatedOpacity(
+                          opacity: _isMulaiUnlocked ? 1.0 : 0.65,
+                          duration: const Duration(milliseconds: 200),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 54,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _isMulaiUnlocked
+                                  ? const Color(0xFFFFDE33)
+                                  : const Color(0xFFB8C4CC),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: Colors.white, width: 3),
+                              boxShadow: _isMulaiUnlocked
+                                  ? const [
+                                      BoxShadow(
+                                        color: Colors.black26,
+                                        blurRadius: 6,
+                                        offset: Offset(0, 3),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Text(
+                              'Mulai',
+                              style: TextStyle(
+                                fontFamily: 'Titan One',
+                                fontSize: 22,
+                                color: _isMulaiUnlocked
+                                    ? const Color(0xFF146399)
+                                    : const Color(0xFF6B7780),
+                                height: 1.1,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        right: 44,
+                        child: Container(
+                          width: 42,
+                          height: 42,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: _isMulaiUnlocked
+                                ? const Color(0xFF67C8FF)
+                                : const Color(0xFF9EB0BC),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2.5),
+                          ),
+                          child: Text(
+                            _isMulaiUnlocked
+                                ? '$_totalQuizQuestions'
+                                : '$_remainingUnlockSeconds',
+                            style: const TextStyle(
+                              fontFamily: 'Titan One',
+                              fontSize: 16,
+                              color: Colors.white,
+                              height: 1.0,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -390,6 +872,7 @@ class _GempaMateriPageState extends State<GempaMateriPage>
     final options = _currentOptions;
     final bool canSend =
         !_isMascotTyping &&
+        !_showQuizSheet &&
         _selectedOptionId != null &&
         options.any(
           (o) =>
@@ -398,212 +881,228 @@ class _GempaMateriPageState extends State<GempaMateriPage>
         );
 
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/Main_Background2.png'),
-            fit: BoxFit.cover,
-          ),
-        ),
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              const SizedBox(height: 10),
-
-              // YOUTUBE VIDEO PLAYER
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 8,
-                ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      width: 2.5,
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Colors.black26,
-                        blurRadius: 8,
-                        offset: Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(13),
-                    child: YoutubePlayer(controller: _controller),
-                  ),
-                ),
+      body: Stack(
+        children: [
+          Container(
+            width: double.infinity,
+            height: double.infinity,
+            decoration: const BoxDecoration(
+              image: DecorationImage(
+                image: AssetImage('assets/Main_Background2.png'),
+                fit: BoxFit.cover,
               ),
-
-              const SizedBox(height: 8),
-
-              // FULL-HEIGHT CYAN CHAT AREA + OVERLAID BOTTOM CONTAINER PNG & BUTTONS
-              Expanded(
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned.fill(
-                      child: Container(
-                        width: double.infinity,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFB0F9FD),
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(36),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black26,
-                              blurRadius: 10,
-                              offset: Offset(0, -4),
-                            ),
-                          ],
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 8,
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          width: 2.5,
                         ),
-                        child: Column(
-                          children: [
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(22, 18, 22, 10),
-                              child: Center(
-                                child: Text(
-                                  'Gempa Bumi',
-                                  style: TextStyle(
-                                    fontFamily: 'Titan One',
-                                    fontSize: 32,
-                                    color: Color(0xFF1E88E5),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Colors.black26,
+                            blurRadius: 8,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(13),
+                        child: YoutubePlayer(controller: _controller),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(
+                          child: Container(
+                            width: double.infinity,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFB0F9FD),
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(36),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black26,
+                                  blurRadius: 10,
+                                  offset: Offset(0, -4),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.fromLTRB(22, 18, 22, 10),
+                                  child: Center(
+                                    child: Text(
+                                      'Gempa Bumi',
+                                      style: TextStyle(
+                                        fontFamily: 'Titan One',
+                                        fontSize: 32,
+                                        color: Color(0xFF1E88E5),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
-
-                            Expanded(
-                              child: ListView(
-                                controller: _chatScrollController,
-                                physics: const BouncingScrollPhysics(),
-                                padding: const EdgeInsets.fromLTRB(
-                                  12,
-                                  4,
-                                  16,
-                                  116,
+                                Expanded(
+                                  child: ListView(
+                                    controller: _chatScrollController,
+                                    physics: const BouncingScrollPhysics(),
+                                    padding: const EdgeInsets.fromLTRB(
+                                      12,
+                                      4,
+                                      16,
+                                      116,
+                                    ),
+                                    children: [
+                                      for (final entry in _chatHistory)
+                                        entry.isMascot
+                                            ? _buildMascotBubble(
+                                                entry.displayText,
+                                                isSpeaking: entry.isSpeaking,
+                                              )
+                                            : _buildUserBubble(
+                                                entry.displayText,
+                                              ),
+                                      if (!_isMascotTyping &&
+                                          options.isNotEmpty)
+                                        SlideTransition(
+                                          position: _optionsSlideAnim,
+                                          child: FadeTransition(
+                                            opacity: _optionsFadeAnim,
+                                            child: _buildOptionsSelector(
+                                              options,
+                                              canSend,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
                                 ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: -14,
+                          right: -14,
+                          bottom: -50,
+                          height: 200,
+                          child: Transform.translate(
+                            offset: const Offset(0, 0),
+                            child: Image.asset(
+                              _bottomContainerAsset,
+                              fit: BoxFit.fill,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  const SizedBox.shrink(),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: -1,
+                          child: SafeArea(
+                            top: false,
+                            bottom: true,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                22,
+                                18,
+                                22,
+                                14,
+                              ),
+                              child: Row(
                                 children: [
-                                  for (final entry in _chatHistory)
-                                    entry.isMascot
-                                        ? _buildMascotBubble(
-                                            entry.displayText,
-                                            isSpeaking: entry.isSpeaking,
-                                          )
-                                        : _buildUserBubble(entry.displayText),
-                                  if (!_isMascotTyping && options.isNotEmpty)
-                                    SlideTransition(
-                                      position: _optionsSlideAnim,
-                                      child: FadeTransition(
-                                        opacity: _optionsFadeAnim,
-                                        child: _buildOptionsSelector(
-                                          options,
-                                          canSend,
+                                  Expanded(
+                                    child: SizedBox(
+                                      height: 56,
+                                      child: ElevatedButton(
+                                        onPressed: _openQuizSlideUpSheet,
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: const Color(
+                                            0xFFFADA32,
+                                          ),
+                                          elevation: 4,
+                                          shadowColor: Colors.black26,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              28,
+                                            ),
+                                            side: const BorderSide(
+                                              color: Colors.white,
+                                              width: 3.5,
+                                            ),
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'Kuis',
+                                          style: TextStyle(
+                                            fontFamily: 'Titan One',
+                                            fontSize: 26,
+                                            color: Color(0xFF146399),
+                                          ),
                                         ),
                                       ),
                                     ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  GestureDetector(
+                                    onTap: _goBackToMain,
+                                    child: SizedBox(
+                                      width: 62,
+                                      height: 62,
+                                      child: SvgPicture.asset(
+                                        _homeSvgAsset,
+                                        width: 62,
+                                        height: 62,
+                                        fit: BoxFit.contain,
+                                        placeholderBuilder: (context) =>
+                                            const Icon(
+                                              Icons.home_rounded,
+                                              size: 32,
+                                              color: Colors.white,
+                                            ),
+                                      ),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    // OVERLAID PNG CONTAINER SHAPE (move/resize freely without affecting layout or bg)
-                    Positioned(
-                      left: -14,
-                      right: -14,
-                      bottom: -50,
-                      height: 200,
-                      child: Transform.translate(
-                        offset: const Offset(0, 0),
-                        child: Image.asset(
-                          _bottomContainerAsset,
-                          fit: BoxFit.fill,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const SizedBox.shrink(),
-                        ),
-                      ),
-                    ),
-
-                    // OVERLAID KUIS BUTTON & HOME SVG
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: -1,
-                      child: SafeArea(
-                        top: false,
-                        bottom: true,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(22, 18, 22, 14),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: SizedBox(
-                                  height: 56,
-                                  child: ElevatedButton(
-                                    onPressed: _openAturanCountdown,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFFFADA32),
-                                      elevation: 4,
-                                      shadowColor: Colors.black26,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(28),
-                                        side: const BorderSide(
-                                          color: Colors.white,
-                                          width: 3.5,
-                                        ),
-                                      ),
-                                    ),
-                                    child: const Text(
-                                      'Kuis',
-                                      style: TextStyle(
-                                        fontFamily: 'Titan One',
-                                        fontSize: 26,
-                                        color: Color(0xFF146399),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              GestureDetector(
-                                onTap: _goBackToMain,
-                                child: SizedBox(
-                                  width: 62,
-                                  height: 62,
-                                  child: SvgPicture.asset(
-                                    _homeSvgAsset,
-                                    width: 62,
-                                    height: 62,
-                                    fit: BoxFit.contain,
-                                    placeholderBuilder: (context) => const Icon(
-                                      Icons.home_rounded,
-                                      size: 32,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
                           ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+          if (_showQuizSheet) ...[
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: _closeQuizSlideUpSheet,
+                child: Container(color: Colors.black.withValues(alpha: 0.25)),
+              ),
+            ),
+            _buildBumaQuizSlideUpSheet(),
+          ],
+        ],
       ),
     );
   }
@@ -834,122 +1333,6 @@ class _GempaMateriPageState extends State<GempaMateriPage>
                 ),
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AturanCountdownDialog extends StatefulWidget {
-  final VoidCallback onStartQuiz;
-
-  const _AturanCountdownDialog({required this.onStartQuiz});
-
-  @override
-  State<_AturanCountdownDialog> createState() => _AturanCountdownDialogState();
-}
-
-class _AturanCountdownDialogState extends State<_AturanCountdownDialog> {
-  int _secondsLeft = 5;
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
-      if (_secondsLeft > 0) {
-        setState(() {
-          _secondsLeft--;
-        });
-      } else {
-        timer.cancel();
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isFinished = _secondsLeft <= 0;
-
-    return Dialog.fullscreen(
-      backgroundColor: const Color(0xFFB4F9FC),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned.fill(
-            child: SvgPicture.asset(
-              'assets/Aturan.svg',
-              width: double.infinity,
-              height: double.infinity,
-              fit: BoxFit.fill,
-              placeholderBuilder: (context) =>
-                  const Center(child: CircularProgressIndicator()),
-            ),
-          ),
-          SafeArea(
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(36, 0, 36, 36),
-                child: !isFinished
-                    ? Container(
-                        width: 66,
-                        height: 66,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFB4F9FC),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(0xFF20A3FD),
-                            width: 4.5,
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          '$_secondsLeft',
-                          style: const TextStyle(
-                            fontFamily: 'Titan One',
-                            fontSize: 32,
-                            color: Color(0xFF20A3FD),
-                          ),
-                        ),
-                      )
-                    : SizedBox(
-                        width: double.infinity,
-                        height: 62,
-                        child: ElevatedButton(
-                          onPressed: widget.onStartQuiz,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFFADA32),
-                            elevation: 5,
-                            shadowColor: Colors.black26,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(32),
-                              side: const BorderSide(
-                                color: Colors.white,
-                                width: 4,
-                              ),
-                            ),
-                          ),
-                          child: const Text(
-                            'Mulai',
-                            style: TextStyle(
-                              fontFamily: 'Titan One',
-                              fontSize: 28,
-                              color: Colors.black,
-                            ),
-                          ),
-                        ),
-                      ),
-              ),
-            ),
           ),
         ],
       ),

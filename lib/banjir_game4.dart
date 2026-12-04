@@ -17,6 +17,9 @@ class BanjirGame4Page extends StatefulWidget {
 }
 
 class _BanjirGame4PageState extends State<BanjirGame4Page> {
+  static const int _currentQuestionStep = 4;
+  static const int _totalQuestions = 5;
+  static const Color _asanaBlue = Color(0xFF146399);
   static const String _targetWord = 'DRAINASE';
   static const String _clueText =
       'Saluran pembuangan air yang tersumbat dapat memicu banjir disebut?';
@@ -139,229 +142,312 @@ class _BanjirGame4PageState extends State<BanjirGame4Page> {
     });
   }
 
+  Widget _buildStepProgressBar() {
+    final double beginProgress = (_currentQuestionStep - 1)
+        .clamp(0, _totalQuestions)
+        .toDouble();
+    final double endProgress = _currentQuestionStep.toDouble();
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: beginProgress, end: endProgress),
+      duration: const Duration(milliseconds: 1350),
+      curve: Curves.easeInOutCubic,
+      builder: (context, animatedStep, _) {
+        final double fillFraction =
+            ((animatedStep - 1.0) / (_totalQuestions - 1)).clamp(0.0, 1.0);
+
+        return SizedBox(
+          height: 30,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(
+                left: 14,
+                right: 14,
+                child: Container(
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.75),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 14,
+                right: 14,
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: fillFraction,
+                  child: Container(
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFADA32),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(_totalQuestions, (index) {
+                  final int stepNumber = index + 1;
+                  final bool isCurrent = stepNumber == _currentQuestionStep;
+                  final bool isReached = animatedStep >= stepNumber - 0.08;
+
+                  final Color circleColor = isReached
+                      ? const Color(0xFFFADA32)
+                      : const Color(0xFFD8E4EC);
+
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: circleColor,
+                      shape: BoxShape.circle,
+                      boxShadow: isCurrent && isReached
+                          ? const [
+                              BoxShadow(
+                                color: Colors.black26,
+                                blurRadius: 4,
+                                offset: Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Text(
+                      '$stepNumber',
+                      style: TextStyle(
+                        fontFamily: 'Titan One',
+                        fontSize: 13,
+                        height: 1.0,
+                        color: isReached ? _asanaBlue : Colors.white,
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final int wordLength = _targetWord.length;
 
     if (_isFinished) {
       return Scaffold(
-        body: Container(
-          width: double.infinity,
-          height: double.infinity,
-          decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage('assets/Background_Sub.png'),
-              fit: BoxFit.fill,
-            ),
-          ),
-          child: const Align(
-            alignment: Alignment(0.0, -0.14),
-            child: Text(
-              'GOOD\nJOB!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Titan One',
-                fontSize: 52,
-                height: 1.15,
-                color: Colors.white,
-              ),
-            ),
-          ),
+        body: SizedBox.expand(
+          child: SvgPicture.asset('assets/Pintar.svg', fit: BoxFit.fill),
         ),
       );
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF1E88E5),
+      backgroundColor: const Color(0xFFB0F9FD),
       body: Stack(
         children: [
           SafeArea(
+            bottom: false,
             child: Column(
               children: [
+                // Top Header Bar
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 14,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFB0F9FD),
-                    borderRadius: BorderRadius.vertical(
-                      bottom: Radius.circular(28),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black26,
-                        blurRadius: 8,
-                        offset: Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  padding: const EdgeInsets.fromLTRB(22, 14, 22, 16),
+                  decoration: const BoxDecoration(color: Color(0xFFB0F9FD)),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'Soal – 4',
-                        style: TextStyle(
-                          fontFamily: 'Titan One',
-                          fontSize: 28,
-                          color: Color(0xFF1E88E5),
-                        ),
-                      ),
                       Row(
-                        children: List.generate(
-                          _health,
-                          (index) => Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: Image.asset(
-                              'assets/Health.png',
-                              width: 32,
-                              height: 32,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Banjir',
+                            style: TextStyle(
+                              fontFamily: 'Titan One',
+                              fontSize: 30,
+                              color: Color(0xFF1E88E5),
                             ),
                           ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 20,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Text(
-                          _clueText,
-                          style: TextStyle(
-                            fontFamily: 'Titan One',
-                            fontSize: 21,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 36),
-                        Center(
-                          child: Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 6,
-                            runSpacing: 10,
-                            children: List.generate(wordLength, (index) {
-                              final Color borderColor = _isWrongAttempt
-                                  ? const Color(0xFFFF6B6B)
-                                  : Colors.white;
-                              return GestureDetector(
-                                onTap: () => _onSlotTap(index),
-                                child: Container(
-                                  width: 36,
-                                  height: 48,
-                                  decoration: BoxDecoration(
-                                    border: Border(
-                                      bottom: BorderSide(
-                                        color: borderColor,
-                                        width: 4,
-                                      ),
-                                    ),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    _placedLetters[index] ?? '',
-                                    style: TextStyle(
-                                      fontFamily: 'Titan One',
-                                      fontSize: 26,
-                                      color: _isWrongAttempt
-                                          ? const Color(0xFFFFD166)
-                                          : Colors.white,
-                                    ),
-                                  ),
+                          Row(
+                            children: List.generate(
+                              _health,
+                              (index) => Padding(
+                                padding: const EdgeInsets.only(left: 6),
+                                child: Image.asset(
+                                  'assets/Health.png',
+                                  width: 30,
+                                  height: 30,
                                 ),
-                              );
-                            }),
-                          ),
-                        ),
-                        if (_isWrongAttempt) ...[
-                          const SizedBox(height: 12),
-                          const Center(
-                            child: Text(
-                              'Belum tepat! Ketuk huruf atau tekan Ulangi',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'Titan One',
-                                fontSize: 14,
-                                color: Color(0xFFFFD166),
                               ),
                             ),
                           ),
                         ],
-                        const SizedBox(height: 42),
-                        Center(
-                          child: Wrap(
-                            spacing: 16,
-                            runSpacing: 16,
-                            alignment: WrapAlignment.center,
-                            children: List.generate(_availableTiles.length, (
-                              index,
-                            ) {
-                              if (_tileUsed[index]) {
-                                return const SizedBox(width: 48, height: 48);
-                              }
-                              return GestureDetector(
-                                onTap: () => _onTileTap(index),
-                                child: Text(
-                                  _availableTiles[index],
-                                  style: const TextStyle(
-                                    fontFamily: 'Titan One',
-                                    fontSize: 42,
-                                    color: Colors.white,
-                                    shadows: [
-                                      Shadow(
-                                        color: Colors.black38,
-                                        offset: Offset(0, 3),
-                                        blurRadius: 4,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            }),
-                          ),
-                        ),
-                        const Spacer(),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      ),
+                      const SizedBox(height: 10),
+                      _buildStepProgressBar(),
+                    ],
+                  ),
+                ),
+
+                // Main Blue Rounded Sheet
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF209CFF),
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(36),
+                      ),
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(22, 26, 22, 18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => PauseGamePage(
-                                      userLevel: widget.userLevel,
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: SvgPicture.asset(
-                                'assets/icon/svg/HomeOn.svg',
-                                width: 56,
-                                height: 56,
+                            const Text(
+                              _clueText,
+                              style: TextStyle(
+                                fontFamily: 'Titan One',
+                                fontSize: 21,
+                                color: Colors.white,
+                                height: 1.25,
                               ),
                             ),
-                            TextButton(
-                              onPressed: _resetWord,
-                              child: const Text(
-                                'Ulangi',
-                                style: TextStyle(
-                                  fontFamily: 'Titan One',
-                                  fontSize: 18,
-                                  color: Color(0xFFFADA32),
+                            const SizedBox(height: 36),
+                            Center(
+                              child: Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 6,
+                                runSpacing: 10,
+                                children: List.generate(wordLength, (index) {
+                                  final Color borderColor = _isWrongAttempt
+                                      ? const Color(0xFFFF6B6B)
+                                      : Colors.white;
+                                  return GestureDetector(
+                                    onTap: () => _onSlotTap(index),
+                                    child: Container(
+                                      width: 36,
+                                      height: 48,
+                                      decoration: BoxDecoration(
+                                        border: Border(
+                                          bottom: BorderSide(
+                                            color: borderColor,
+                                            width: 4,
+                                          ),
+                                        ),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        _placedLetters[index] ?? '',
+                                        style: TextStyle(
+                                          fontFamily: 'Titan One',
+                                          fontSize: 26,
+                                          color: _isWrongAttempt
+                                              ? const Color(0xFFFFD166)
+                                              : Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }),
+                              ),
+                            ),
+                            if (_isWrongAttempt) ...[
+                              const SizedBox(height: 12),
+                              const Center(
+                                child: Text(
+                                  'Belum tepat! Ketuk huruf atau tekan Ulangi',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Titan One',
+                                    fontSize: 14,
+                                    color: Color(0xFFFFD166),
+                                  ),
                                 ),
                               ),
+                            ],
+                            const SizedBox(height: 42),
+                            Center(
+                              child: Wrap(
+                                spacing: 16,
+                                runSpacing: 16,
+                                alignment: WrapAlignment.center,
+                                children: List.generate(
+                                  _availableTiles.length,
+                                  (index) {
+                                    if (_tileUsed[index]) {
+                                      return const SizedBox(
+                                        width: 48,
+                                        height: 48,
+                                      );
+                                    }
+                                    return GestureDetector(
+                                      onTap: () => _onTileTap(index),
+                                      child: Text(
+                                        _availableTiles[index],
+                                        style: const TextStyle(
+                                          fontFamily: 'Titan One',
+                                          fontSize: 42,
+                                          color: Colors.white,
+                                          shadows: [
+                                            Shadow(
+                                              color: Colors.black38,
+                                              offset: Offset(0, 3),
+                                              blurRadius: 4,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                            const Spacer(),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                GestureDetector(
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => PauseGamePage(
+                                          userLevel: widget.userLevel,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  child: SvgPicture.asset(
+                                    'assets/icon/svg/HomeOn.svg',
+                                    width: 56,
+                                    height: 56,
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: _resetWord,
+                                  child: const Text(
+                                    'Ulangi',
+                                    style: TextStyle(
+                                      fontFamily: 'Titan One',
+                                      fontSize: 18,
+                                      color: Color(0xFFFADA32),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -369,7 +455,6 @@ class _BanjirGame4PageState extends State<BanjirGame4Page> {
             ),
           ),
 
-          // Centered "Kurang Tepat" badge with opacity fade transition
           Center(
             child: IgnorePointer(
               ignoring: !_showWrongIndicator,

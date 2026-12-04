@@ -34,6 +34,10 @@ class BanjirGamePage extends StatefulWidget {
 }
 
 class _BanjirGamePageState extends State<BanjirGamePage> {
+  static const int _currentQuestionStep = 1;
+  static const int _totalQuestions = 5;
+  static const Color _asanaBlue = Color(0xFF146399);
+
   late int _health;
   late List<bool> _trashVisible;
   late int _remainingTrash;
@@ -160,205 +164,291 @@ class _BanjirGamePageState extends State<BanjirGamePage> {
     }
   }
 
+  Widget _buildStepProgressBar() {
+    final double beginProgress = (_currentQuestionStep - 1)
+        .clamp(0, _totalQuestions)
+        .toDouble();
+    final double endProgress = _currentQuestionStep.toDouble();
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: beginProgress, end: endProgress),
+      duration: const Duration(milliseconds: 1350),
+      curve: Curves.easeInOutCubic,
+      builder: (context, animatedStep, _) {
+        final double fillFraction =
+            ((animatedStep - 1.0) / (_totalQuestions - 1)).clamp(0.0, 1.0);
+
+        return SizedBox(
+          height: 30,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(
+                left: 14,
+                right: 14,
+                child: Container(
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.75),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 14,
+                right: 14,
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: fillFraction,
+                  child: Container(
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFADA32),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(_totalQuestions, (index) {
+                  final int stepNumber = index + 1;
+                  final bool isCurrent = stepNumber == _currentQuestionStep;
+                  final bool isReached = animatedStep >= stepNumber - 0.08;
+
+                  final Color circleColor = isReached
+                      ? const Color(0xFFFADA32)
+                      : const Color(0xFFD8E4EC);
+
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: circleColor,
+                      shape: BoxShape.circle,
+                      boxShadow: isCurrent && isReached
+                          ? const [
+                              BoxShadow(
+                                color: Colors.black26,
+                                blurRadius: 4,
+                                offset: Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Text(
+                      '$stepNumber',
+                      style: TextStyle(
+                        fontFamily: 'Titan One',
+                        fontSize: 13,
+                        height: 1.0,
+                        color: isReached ? _asanaBlue : Colors.white,
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isFinished) {
       return Scaffold(
-        body: Container(
-          width: double.infinity,
-          height: double.infinity,
-          decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage('assets/Background_Sub.png'),
-              fit: BoxFit.fill,
-            ),
-          ),
-          child: const Align(
-            alignment: Alignment(0.0, -0.14),
-            child: Text(
-              'GOOD\nJOB!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Titan One',
-                fontSize: 52,
-                height: 1.15,
-                color: Colors.white,
-              ),
-            ),
-          ),
+        body: SizedBox.expand(
+          child: SvgPicture.asset('assets/Pintar.svg', fit: BoxFit.fill),
         ),
       );
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF1E88E5),
+      backgroundColor: const Color(0xFFB0F9FD),
       body: Stack(
         children: [
           SafeArea(
+            bottom: false,
             child: Column(
               children: [
+                // Top Header Bar (matching BanjirGame2Page)
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 14,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFB0F9FD),
-                    borderRadius: BorderRadius.vertical(
-                      bottom: Radius.circular(28),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black26,
-                        blurRadius: 8,
-                        offset: Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  padding: const EdgeInsets.fromLTRB(22, 14, 22, 16),
+                  decoration: const BoxDecoration(color: Color(0xFFB0F9FD)),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'Soal – 1',
-                        style: TextStyle(
-                          fontFamily: 'Titan One',
-                          fontSize: 28,
-                          color: Color(0xFF1E88E5),
-                        ),
-                      ),
                       Row(
-                        children: List.generate(
-                          _health,
-                          (index) => Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: Image.asset(
-                              'assets/Health.png',
-                              width: 32,
-                              height: 32,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final double playWidth = constraints.maxWidth;
-                      final double playHeight = constraints.maxHeight;
-
-                      return Stack(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Positioned(
-                            top: 20,
-                            left: 20,
-                            right: 20,
-                            child: Text(
-                              'Masukkan sampah ke\ntempat yang seharusnya!',
-                              style: TextStyle(
-                                fontFamily: 'Titan One',
-                                fontSize: 22,
-                                color: Colors.white,
-                                height: 1.2,
-                              ),
+                          const Text(
+                            'Banjir',
+                            style: TextStyle(
+                              fontFamily: 'Titan One',
+                              fontSize: 30,
+                              color: Color(0xFF1E88E5),
                             ),
                           ),
-                          for (int i = 0; i < _trashItems.length; i++)
-                            if (_trashVisible[i])
-                              Positioned(
-                                left: _trashItems[i].relativePos.dx * playWidth,
-                                top: _trashItems[i].relativePos.dy * playHeight,
-                                child: Draggable<int>(
-                                  data: i,
-                                  feedback: Image.asset(
-                                    _trashItems[i].assetPath,
-                                    width: _trashItems[i].size + 8,
-                                    height: _trashItems[i].size + 8,
-                                    fit: BoxFit.contain,
-                                  ),
-                                  childWhenDragging: const SizedBox.shrink(),
-                                  child: Image.asset(
-                                    _trashItems[i].assetPath,
-                                    width: _trashItems[i].size,
-                                    height: _trashItems[i].size,
-                                    fit: BoxFit.contain,
-                                  ),
+                          Row(
+                            children: List.generate(
+                              _health,
+                              (index) => Padding(
+                                padding: const EdgeInsets.only(left: 6),
+                                child: Image.asset(
+                                  'assets/Health.png',
+                                  width: 30,
+                                  height: 30,
                                 ),
-                              ),
-                          Positioned(
-                            left: 16,
-                            right: 16,
-                            bottom: 86,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFB0F9FD),
-                                borderRadius: BorderRadius.circular(36),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Colors.black26,
-                                    blurRadius: 8,
-                                    offset: Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceEvenly,
-                                children: [
-                                  _buildBinTarget(
-                                    category: _TrashCategory.b3,
-                                    assetPath: 'assets/Banjir_Game/B3.png',
-                                  ),
-                                  _buildBinTarget(
-                                    category: _TrashCategory.anorganik,
-                                    assetPath:
-                                        'assets/Banjir_Game/Anorganik.png',
-                                  ),
-                                  _buildBinTarget(
-                                    category: _TrashCategory.organik,
-                                    assetPath: 'assets/Banjir_Game/Organik.png',
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            left: 20,
-                            bottom: 16,
-                            child: GestureDetector(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => PauseGamePage(
-                                      userLevel: widget.userLevel,
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: SvgPicture.asset(
-                                'assets/icon/svg/HomeOn.svg',
-                                width: 56,
-                                height: 56,
                               ),
                             ),
                           ),
                         ],
-                      );
-                    },
+                      ),
+                      const SizedBox(height: 10),
+                      _buildStepProgressBar(),
+                    ],
+                  ),
+                ),
+
+                // Main Blue Rounded Sheet (matching BanjirGame2Page)
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF209CFF),
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(36),
+                      ),
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final double playWidth = constraints.maxWidth;
+                          final double playHeight = constraints.maxHeight;
+
+                          return Stack(
+                            children: [
+                              const Positioned(
+                                top: 24,
+                                left: 22,
+                                right: 22,
+                                child: Text(
+                                  'Masukkan sampah ke\ntempat yang seharusnya!',
+                                  style: TextStyle(
+                                    fontFamily: 'Titan One',
+                                    fontSize: 22,
+                                    color: Colors.white,
+                                    height: 1.25,
+                                  ),
+                                ),
+                              ),
+                              for (int i = 0; i < _trashItems.length; i++)
+                                if (_trashVisible[i])
+                                  Positioned(
+                                    left:
+                                        _trashItems[i].relativePos.dx *
+                                        playWidth,
+                                    top:
+                                        _trashItems[i].relativePos.dy *
+                                        playHeight,
+                                    child: Draggable<int>(
+                                      data: i,
+                                      feedback: Image.asset(
+                                        _trashItems[i].assetPath,
+                                        width: _trashItems[i].size + 8,
+                                        height: _trashItems[i].size + 8,
+                                        fit: BoxFit.contain,
+                                      ),
+                                      childWhenDragging:
+                                          const SizedBox.shrink(),
+                                      child: Image.asset(
+                                        _trashItems[i].assetPath,
+                                        width: _trashItems[i].size,
+                                        height: _trashItems[i].size,
+                                        fit: BoxFit.contain,
+                                      ),
+                                    ),
+                                  ),
+                              Positioned(
+                                left: 16,
+                                right: 16,
+                                bottom: 88,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 10,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFB0F9FD),
+                                    borderRadius: BorderRadius.circular(36),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Colors.black26,
+                                        blurRadius: 8,
+                                        offset: Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceEvenly,
+                                    children: [
+                                      _buildBinTarget(
+                                        category: _TrashCategory.b3,
+                                        assetPath: 'assets/Banjir_Game/B3.png',
+                                      ),
+                                      _buildBinTarget(
+                                        category: _TrashCategory.anorganik,
+                                        assetPath:
+                                            'assets/Banjir_Game/Anorganik.png',
+                                      ),
+                                      _buildBinTarget(
+                                        category: _TrashCategory.organik,
+                                        assetPath:
+                                            'assets/Banjir_Game/Organik.png',
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                left: 22,
+                                bottom: 18,
+                                child: GestureDetector(
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => PauseGamePage(
+                                          userLevel: widget.userLevel,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  child: SvgPicture.asset(
+                                    'assets/icon/svg/HomeOn.svg',
+                                    width: 56,
+                                    height: 56,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
 
-          // Centered "Kurang Tepat" badge with opacity fade transition
           Center(
             child: IgnorePointer(
               ignoring: !_showWrongIndicator,

@@ -106,21 +106,27 @@ class _MateriOptionPageState extends State<MateriOptionPage> {
 
   Widget _buildCardIcon(Map<String, dynamic> item, bool cardUnlocked) {
     if (!cardUnlocked) {
-      return const Text('🔒', style: TextStyle(fontSize: 85));
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Image.asset(
+          'assets/icon/Lock.png',
+          width: 170,
+          height: 170,
+          fit: BoxFit.contain,
+        ),
+      );
     }
 
     final String assetPath = item['assetPath'] as String;
     final double iconSize = (item['iconSize'] as double?) ?? 205.0;
 
-    return Flexible(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Image.asset(
-          assetPath,
-          width: iconSize,
-          height: iconSize,
-          fit: BoxFit.contain,
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Image.asset(
+        assetPath,
+        width: iconSize,
+        height: iconSize,
+        fit: BoxFit.contain,
       ),
     );
   }
@@ -239,7 +245,33 @@ class _MateriOptionPageState extends State<MateriOptionPage> {
                 ),
               ),
 
-              const SizedBox(height: 50),
+              // White level indicator shown ONLY when the active item is locked
+              if (!isUnlocked) ...[
+                Transform.translate(
+                  offset: const Offset(
+                    0,
+                    -70,
+                  ), // Negative = UP, Positive = DOWN
+                  child: Text(
+                    'Level $requiredLevel',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontFamily: 'Titan One',
+                      fontSize: 32,
+                      color: Colors.white,
+                      shadows: [
+                        Shadow(
+                          color: Colors.black26,
+                          offset: Offset(0, 2),
+                          blurRadius: 4,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+              ] else
+                const SizedBox(height: 50),
 
               // PUT METHOD 2 HERE: Wrap your button's Padding in Transform.translate
               Transform.translate(
@@ -266,7 +298,9 @@ class _MateriOptionPageState extends State<MateriOptionPage> {
                         style: TextStyle(
                           fontFamily: 'Titan One',
                           fontSize: 26,
-                          color: isUnlocked ? Colors.black : Colors.black38,
+                          color: isUnlocked
+                              ? const Color(0xFF146399)
+                              : const Color(0xFF146399),
                         ),
                       ),
                     ),

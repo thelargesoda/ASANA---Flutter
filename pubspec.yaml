@@ -18,7 +18,7 @@ dependencies:
   youtube_player_flutter: ^10.0.1
   cupertino_icons: ^2.0.0
   http: ^1.6.0
-  flutter_svg: ^2.4.0
+  flutter_svg: ^2.0.10
   audioplayers: ^6.1.0
 
 dev_dependencies:
@@ -93,6 +93,8 @@ flutter:
     - assets/icon/svg/StarOn.svg
     - assets/icon/svg/Indicator.svg
     - assets/icon/svg/Stars1.svg
+    - assets/icon/svg/AboutOn.svg
+    - assets/icon/svg/AboutOff.svg
     - assets/Aturan.svg
     - assets/icon/Gempa_New.png
     - assets/icon/Banjir_New.png
@@ -109,6 +111,24 @@ flutter:
     - assets/Audio/StarsGot.mp3
     - assets/Audio/ScoringDone.mp3
     - assets/Audio/ButtonSound.mp3
+    - assets/icon/Lock.png
+    - assets/icon/Stars16x.png
+    - assets/icon/StarsMiddle16x.png
+    - assets/NavbarContainer.png
+    - assets/LeftStars16x.png
+    - assets/SertifikatTemplate.png
+    - assets/Pintar.svg
+    - assets/Background_Svg.svg
+    - assets/MascotChat.png
+    - assets/Audio/Chatbubble.mp3
+    - assets/Woman.svg
+    - assets/Guy.svg
+    - assets/WomanOn.svg
+    - assets/ManOn.svg
+    - assets/Man.png
+    - assets/Woman.png
+    - assets/About12.svg
+    - assets/About12.png
 
   fonts:
     - family: Titan One
